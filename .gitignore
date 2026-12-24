@@ -1,0 +1,32 @@
+# 真实数据与备份（切勿上传到 GitHub）
+save/
+数据备份/
+_隔离归档/
+导出示例/
+
+# 本地测试、内部与同事分发文档
+_测试/
+00-打包说明.txt
+带回家使用说明.txt
+版本隔离说明.txt
+打同事包.mjs
+
+# 本地工具与缓存
+.workbuddy/
+构建缓存/
+*.log
+
+# 依赖与打包产物
+node_modules/
+case-manager-app/node_modules/
+case-manager-app/release/
+case-manager-app/release_next/
+_测试/tmp/
+*.zip
+*.exe
+*.asar
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>案件管理台 · 原型 v0.1</title>
+<style>
+:root{
+  --navy:#14263c; --navy2:#1d3552; --bg:#f3f5f8; --panel:#ffffff; --ink:#1c2430; --ink2:#3a4658;
+  --muted:#6b7686; --line:#e4e8ee; --line2:#eef1f5; --brand:#1f3a5f; --brand-soft:#e9eef6;
+  --gold:#d9a441; --radius:14px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 10px 26px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;min-height:100vh}
+.sidebar{width:214px;flex:0 0 214px;background:var(--navy);color:#c8d4e2;position:sticky;top:0;height:100vh;padding:22px 14px 18px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 20px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--gold);color:#14263c;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 34px}
+.brand h1{margin:0;font-size:15px;color:#fff;font-weight:600;letter-spacing:.5px}
+.brand span{display:block;font-size:11px;color:#8ea3ba;font-weight:400;margin-top:1px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:#c2cfdd;cursor:pointer;font-size:13.5px;margin-bottom:4px;border:none;background:transparent;width:100%;text-align:left;transition:background .15s}
+.nav-item svg{width:16px;height:16px;flex:0 0 16px;opacity:.85}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:#24405f;color:#fff}
+.nav-item.active svg{opacity:1}
+.side-note{margin-top:auto;font-size:11.5px;color:#8297ae;line-height:1.75;border-top:1px solid rgba(255,255,255,.08);padding:14px 8px 0}
+.side-note b{color:#b9c8d8;font-weight:600}
+.main{flex:1;min-width:0;padding:24px 30px 70px;max-width:1340px;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h2{margin:0;font-size:21px;font-weight:600;letter-spacing:.3px;color:#14263c}
+.topbar .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+.top-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top-controls label{font-size:12.5px;color:var(--muted)}
+select,input,textarea{font-family:inherit}
+select.sel{height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 8px;font-size:13px;color:var(--ink);outline:none;cursor:pointer}
+select.sel:focus{border-color:var(--brand)}
+.btn{background:var(--brand);color:#fff;border:1px solid var(--brand);border-radius:9px;padding:8px 14px;font-size:13px;cursor:pointer;line-height:1.4;transition:filter .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{filter:none;background:#f7f9fc}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:2px;background:var(--c,#2f6fed)}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .v{font-size:28px;font-weight:600;line-height:1.25;margin-top:4px;color:#14263c;font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px;color:var(--muted);margin-top:3px}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.side-col{display:flex;flex-direction:column;gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:17px 20px 15px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.panel-head h3{margin:0;font-size:15px;font-weight:600;color:#14263c}
+.hint{font-size:12px;color:var(--muted)}
+.bdg{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1.55}
+.stage{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.6}
+.rem-item{display:flex;gap:11px;align-items:flex-start;padding:11px 8px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:8px;margin:0 -8px}
+.rem-item:hover{background:#f7f9fc}
+.rem-item:last-child{border-bottom:none}
+.rem-item .bdg{margin-top:2px;flex:0 0 auto}
+.rem-title{font-size:13.5px;font-weight:500;color:#1a2433;line-height:1.45}
+.rem-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.more-link{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--brand);cursor:pointer}
+.more-link:hover{text-decoration:underline}
+.rec-item{padding:10px 0;border-bottom:1px solid var(--line2);cursor:pointer}
+.rec-item:last-child{border-bottom:none;padding-bottom:2px}
+.rec-item:hover .rec-text{color:#14263c}
+.rec-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rec-date{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rec-case{font-size:12px;color:var(--brand);background:var(--brand-soft);padding:1px 7px;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec-text{font-size:13px;color:#3a4658;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bar-row{display:flex;align-items:center;gap:10px;margin:9px 0}
+.bar-label{width:98px;flex:0 0 98px;font-size:12.5px;color:var(--muted)}
+.bar-track{flex:1;height:8px;background:#eef1f5;border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;min-width:4px}
+.bar-num{width:22px;text-align:right;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.search{flex:1;min-width:220px;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 12px;font-size:13px;background:#fff;outline:none}
+.search:focus{border-color:var(--brand)}
+.toolbar .grow{flex:1}
+.table-wrap{padding:0;overflow:hidden}
+.table-scroll{overflow-x:auto}
+table.ledger{width:100%;border-collapse:collapse;min-width:960px}
+table.ledger th{text-align:left;font-size:12px;color:var(--muted);font-weight:500;padding:11px 14px;border-bottom:1px solid var(--line);background:#f8f9fb;white-space:nowrap}
+table.ledger td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--line2);vertical-align:top;color:#2b3648}
+table.ledger tr:last-child td{border-bottom:none}
+table.ledger td:last-child{white-space:nowrap}
+table.ledger tr.rowlink{cursor:pointer}
+table.ledger tr.rowlink:hover td{background:#f7f9fc}
+.case-name{font-size:13.5px;font-weight:600;color:#16263b;line-height:1.5}
+.vs{font-size:12px;color:var(--muted);font-weight:400;margin:0 3px}
+.case-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.nowrapish{white-space:nowrap}
+.sdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2f6fed;margin-right:6px;vertical-align:1px}
+.sdot.closed{background:#16a34a}
+.ledger-foot{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 0;font-size:12.5px;color:var(--muted)}
+.back{font-size:13px;color:var(--brand);cursor:pointer;display:inline-block;margin-bottom:6px}
+.back:hover{text-decoration:underline}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.d-title{font-size:19px;font-weight:600;color:#14263c;line-height:1.45}
+.d-title .vs{font-size:14px}
+.d-meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.mchip{font-size:12px;color:#4a5668;background:#eef1f6;border-radius:6px;padding:2px 8px;line-height:1.6}
+.mchip.muted{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.d-actions{display:flex;gap:9px;flex:0 0 auto}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+.add-entry{background:#f8fafc;border:1px dashed #cfd8e3;border-radius:10px;padding:11px 12px;margin:4px 0 8px;display:flex;flex-direction:column;gap:8px}
+.add-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.add-row input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:13px;background:#fff;color:var(--ink);outline:none}
+.add-entry textarea{width:100%;min-height:64px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;outline:none;line-height:1.6;color:var(--ink)}
+.add-entry textarea:focus,.add-row input:focus{border-color:var(--brand)}
+.err{font-size:12px;color:#b42318}
+.tl-item{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.tl-item:last-child{border-bottom:none}
+.tl-date{font-size:12.5px;font-weight:600;color:var(--brand);font-variant-numeric:tabular-nums;line-height:1.7}
+.latest-tag{display:inline-block;font-size:10.5px;font-weight:600;color:#fff;background:var(--brand);border-radius:4px;padding:0 5px;margin-left:5px;vertical-align:1px}
+.tl-text{font-size:13px;color:#3a4658;line-height:1.7;word-break:break-word}
+.tl-item.latest .tl-text{color:#1c2430}
+.kv{display:grid;grid-template-columns:74px minmax(0,1fr);gap:0 10px}
+.kv dt{margin:0;font-size:12.5px;color:var(--muted);padding:7px 0;border-bottom:1px dashed var(--line2)}
+.kv dd{margin:0;font-size:13px;color:#2b3648;padding:7px 0;border-bottom:1px dashed var(--line2);word-break:break-word}
+.kv dt:last-of-type,.kv dd:last-of-type{border-bottom:none}
+.node-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line2);font-size:13px;flex-wrap:wrap}
+.node-row:last-child{border-bottom:none}
+.node-date{font-weight:600;color:var(--brand);font-variant-numeric:tabular-nums}
+.node-rel{font-size:12px;color:var(--muted);margin-left:auto}
+.pj{font-size:13px;color:#2b3648;white-space:pre-wrap;line-height:1.75;word-break:break-word}
+.todo-add{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.todo-add input{flex:1;min-width:140px;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:13px;outline:none;background:#fff}
+.todo-add input:focus{border-color:var(--brand)}
+.todo{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line2)}
+.todo:last-child{border-bottom:none}
+.todo input[type=checkbox]{margin:3px 0 0;accent-color:var(--brand);flex:0 0 auto}
+.todo-body{flex:1;min-width:0}
+.todo-text{font-size:13px;color:#2b3648;word-break:break-word;line-height:1.6}
+.todo.done .todo-text{color:var(--muted);text-decoration:line-through}
+.todo-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.todo .x{border:none;background:none;color:#a0aab8;cursor:pointer;font-size:15px;line-height:1.3;padding:0 4px}
+.todo .x:hover{color:#b42318}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:#eef1f6;color:#4a5668;line-height:1.6;white-space:nowrap;border:none;font-family:inherit}
+button.tag{cursor:pointer}
+button.tag:hover{background:#dbe3ef}
+.tag.week{background:#e8eefc;color:#2d4a8a}
+.tag.over{background:#fde8e8;color:#b42318}
+.tag.ok{background:#e7f6ec;color:#15803d}
+.tag.src{background:#e6f6f7;color:#0e7490}
+.tag.free{background:#f1ecfb;color:#6d28d9}
+.src-tag{display:inline-block;font-size:10.5px;font-weight:600;color:#0e7490;background:#e6f6f7;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.week-bar{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 16px;margin-bottom:16px;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.week-bar:hover{border-color:#cfd8e5}
+.wb-title{font-size:13.5px;font-weight:600;color:#14263c}
+.wb-sub{font-size:12.5px;color:var(--muted)}
+.wb-go{margin-left:auto;font-size:12.5px;color:var(--brand);white-space:nowrap}
+.plan-toolbar .week-nav{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 7px}
+.wk-btn{border:none;background:#f3f5f8;border-radius:7px;width:28px;height:28px;cursor:pointer;font-size:15px;color:#334155;line-height:1}
+.wk-btn:hover{background:#e8edf4}
+.wk-label{font-size:13.5px;font-weight:600;color:#14263c;padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wk-tag{font-style:normal;font-size:11px;font-weight:600;color:#1f3a5f;background:var(--brand-soft);border-radius:5px;padding:1px 7px;margin-left:5px}
+.plan-kpis{display:flex;flex-wrap:wrap;gap:30px;padding:2px 4px 14px;border-bottom:1px solid var(--line2);margin-bottom:4px}
+.pki b{font-size:21px;font-weight:600;color:#14263c;margin-right:6px;font-variant-numeric:tabular-nums}
+.pki span{font-size:12.5px;color:var(--muted)}
+.pki.danger b{color:#b42318}
+.plan-msg{font-size:12.5px;color:#1d4ed8;background:#eef4fd;border-radius:8px;padding:8px 12px;margin:10px 0 2px;line-height:1.6}
+.plan-group{margin-top:16px}
+.plan-group-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155;padding:0 2px 6px}
+.plan-group-head .cnt{font-size:12px;color:var(--muted);font-weight:400}
+.plan-group-head .today-tag{font-style:normal;font-size:11px;font-weight:600;color:#b45309;background:#fef2dc;border-radius:5px;padding:1px 7px}
+.plan-group.overdue .plan-group-head{color:#b42318}
+.plan-group.doned .plan-group-head{color:var(--muted)}
+.plan-row{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;border-bottom:1px solid var(--line2);border-radius:8px}
+.plan-row:hover{background:#f8fafc}
+.plan-row input[type=checkbox]{margin:4px 0 0;accent-color:var(--brand);flex:0 0 auto}
+.plan-main{flex:1;min-width:0}
+.plan-input{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 5px;font-size:13.5px;color:#1f2937;font-family:inherit;outline:none;line-height:1.55}
+.plan-input:hover{border-color:var(--line)}
+.plan-input:focus{border-color:var(--brand);background:#fff}
+.plan-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 0 5px}
+.plan-row.done .plan-input{color:var(--muted);text-decoration:line-through}
+.day-select{border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12px;color:#3a4658;padding:3px 6px;outline:none;height:30px;font-family:inherit}
+.day-select:focus{border-color:var(--brand)}
+.plan-side{flex:0 0 auto;padding-top:1px}
+.plan-row .x{border:none;background:none;color:#a0aab8;cursor:pointer;font-size:16px;line-height:1.4;padding:0 4px}
+.plan-row .x:hover{color:#b42318}
+.empty-day{font-size:12px;color:#a3adbb;padding:5px 8px 5px 36px}
+.plan-hint{font-size:12.5px;color:var(--muted);padding:2px 4px;margin-top:12px;line-height:1.8}
+.plan-exportbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 12px;padding:0 2px}
+.plan-exportbar label{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.plan-exportbar input{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 9px;font-size:13px;width:118px;background:#fff;outline:none;color:var(--ink)}
+.plan-exportbar input:focus{border-color:var(--brand)}
+.chk-line{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:#2b3648;margin-top:4px;cursor:pointer}
+.chk-line input{margin-top:3px;accent-color:var(--brand)}
+.contact-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line2)}
+.contact-row:last-child{border-bottom:none;padding-bottom:2px}
+.role-tag{flex:0 0 auto;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px;margin-top:1px;white-space:nowrap}
+.role-tag.judge{background:#eef2fb;color:#2d4a8a}
+.role-tag.lawyer{background:#eaf6f2;color:#0f766e}
+.contact-main{flex:1;min-width:0}
+.contact-name{font-size:13.5px;font-weight:600;color:#1a2433}
+.contact-org{font-size:12px;color:var(--muted);margin-top:1px}
+.contact-phone{font-size:13px;font-weight:600;color:#14263c;white-space:nowrap;font-variant-numeric:tabular-nums}
+.contact-phone.none{color:var(--muted);font-weight:400;font-size:12px}
+.contact-empty{font-size:12.5px;color:var(--muted);line-height:1.7}
+.link-btn{color:var(--brand);cursor:pointer;font-size:12.5px}
+.link-btn:hover{text-decoration:underline}
+.tabs{display:flex;gap:6px}
+.tab{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 14px;font-size:13px;cursor:pointer;color:#3a4658;height:36px}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+table.dir{min-width:840px}
+.case-chip{display:inline-block;font-size:12px;background:var(--brand-soft);color:var(--brand);padding:1px 8px;border-radius:6px;margin:2px 4px 2px 0;cursor:pointer;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.case-chip:hover{background:#dbe3ef}
+.dir-phone{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;color:#14263c}
+.mini-btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:#3a4658;margin-right:5px}
+.mini-btn:hover{background:#f7f9fc}
+.mini-btn.danger{color:#b42318}
+details.raw{margin-top:14px;font-size:12.5px}
+details.raw summary{cursor:pointer;color:var(--muted);outline:none}
+details.raw pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12.5px;color:#5a6678;background:#f8fafc;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin:8px 0 0;line-height:1.7}
+.cal-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head b{font-size:15px;color:#14263c;font-weight:600}
+.cal-nav{display:flex;gap:6px}
+.cal-nav button{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px;color:var(--ink);line-height:1}
+.cal-nav button:hover{background:#f7f9fc}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-dow{font-size:12px;color:var(--muted);text-align:center;padding:2px 0 4px}
+.cal-cell{min-height:56px;border:1px solid var(--line2);border-radius:8px;padding:4px 6px;background:#fff}
+.cal-cell.out{background:#fafbfc;border-color:transparent}
+.cal-cell.today{border-color:var(--brand);background:#f3f7fb}
+.cal-daynum{font-size:12.5px;color:#3a4658;font-variant-numeric:tabular-nums}
+.cal-cell.today .cal-daynum{color:var(--brand);font-weight:600}
+.cal-dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.dot{width:6px;height:6px;border-radius:50%}
+.dot.hear{background:#d97706}
+.dot.ddl{background:#dc2626}
+.cal-legend{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.cal-month{font-size:13px;font-weight:600;color:#14263c;margin:14px 0 4px;padding-top:10px;border-top:1px solid var(--line2)}
+.cal-month:first-child{border-top:none;margin-top:0;padding-top:0}
+.cal-item{display:flex;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:8px}
+.cal-item:hover{background:#f7f9fc}
+.cal-item:last-child{border-bottom:none}
+.cal-item.past{opacity:.58}
+.cal-date{flex:0 0 44px;text-align:center;background:#f3f6fa;border-radius:8px;padding:4px 0;height:44px}
+.cal-date b{display:block;font-size:15px;line-height:1.25;color:#14263c;font-variant-numeric:tabular-nums}
+.cal-date span{font-size:10.5px;color:var(--muted)}
+.cal-line{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.cal-title{font-size:13px;font-weight:500;color:#1a2433}
+.cal-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.cal-text{font-size:12px;color:#7a8595;margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+.modal{background:#fff;border-radius:16px;width:min(760px,100%);max-height:92vh;overflow:auto;padding:22px 24px 18px;box-shadow:0 24px 60px rgba(15,23,42,.25)}
+.modal h3{margin:0 0 14px;font-size:16px;font-weight:600;color:#14263c}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:11px 16px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.span2{grid-column:span 2}
+.field label{font-size:12.5px;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;outline:none;background:#fff;color:var(--ink);width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
+.field textarea{min-height:74px;resize:vertical;line-height:1.6}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center}
+.modal-err{margin-right:auto;font-size:12.5px;color:#b42318}
+.footnote{font-size:12px;color:var(--muted);margin-top:14px;padding:0 4px;line-height:1.8}
+/* ===== 视觉降噪：暖纸灰底 + 墨绿主色 + 少色少框多留白 ===== */
+:root{
+  --bg:#f4f2ec; --panel:#ffffff; --ink:#23282f; --ink2:#4a525c; --muted:#7e8794;
+  --line:#e7e4db; --line2:#f0eee7;
+  --brand:#3f5b4a; --brand-soft:#edf1ea; --gold:#cfa14a;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(35,40,47,.03), 0 6px 18px rgba(35,40,47,.035);
+}
+body{background:var(--bg);color:var(--ink);line-height:1.68}
+.sidebar{width:220px;flex-basis:220px;background:#202b26;padding:24px 14px 20px}
+.brand{padding-bottom:22px}
+.logo{background:#cfa14a;color:#202b26}
+.brand h1{font-weight:500;letter-spacing:1px}
+.brand span{color:#8fa297}
+.nav-item{padding:11px 12px;border-radius:10px;color:#b9c6be;font-size:13.5px;margin-bottom:2px}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.09);color:#fff}
+.side-note{color:#86968c;border-top-color:rgba(255,255,255,.07);line-height:1.85}
+.side-note b{color:#b9c6be}
+.main{padding:28px 34px 84px;max-width:1300px}
+.topbar{margin-bottom:24px}
+.topbar h2{font-size:22px;font-weight:600;letter-spacing:.6px;color:#1f2a24}
+.topbar .sub{font-size:12.5px;color:var(--muted);margin-top:5px}
+select.sel{height:36px;border-radius:10px;border-color:var(--line);color:#4a525c;background:#fff}
+.btn{border-radius:10px;padding:8px 15px;background:var(--brand);border-color:var(--brand);font-size:13px;font-weight:500}
+.btn:hover{filter:none;background:#354d3f;border-color:#354d3f}
+.btn.ghost{background:#fff;border-color:#ddd9ce;color:#45505b}
+.btn.ghost:hover{background:#f9f8f4;border-color:#d0ccc0}
+.panel{border-color:var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px 22px 18px}
+.panel-head h3{font-size:15px;color:#23282f}
+.hint{font-size:12px;color:#8b93a0}
+
+.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
+.ov{padding:18px 22px 17px;min-width:0}
+.ov + .ov{border-left:1px solid var(--line2)}
+.ov .k{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.ov .k i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:0 0 7px}
+.ov .v{font-size:26px;font-weight:600;color:#1f2a24;line-height:1.3;margin-top:6px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.ov .s{font-size:12px;color:#8b93a0;margin-top:3px;line-height:1.55}
+
+.rem-item{padding:12px 8px;border-bottom-color:var(--line2)}
+.rem-item:hover{background:#faf9f5}
+.rem-title{font-size:13.5px;color:#2a3038}
+.rem-sub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+.bdg{padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:500;letter-spacing:.3px}
+.more-link{color:#48604f}
+.rec-item{padding:12px 0}
+.rec-date{color:#8b93a0}
+.rec-case{color:#48604f;background:#eef2ec}
+.rec-text{font-size:13px;color:#4a525c;line-height:1.65}
+.bar-row{margin:11px 0}
+.bar-label{color:#8b93a0}
+.bar-track{background:#f1efe8}
+.stage{padding:2px 9px;font-weight:500;border-radius:6px;font-size:11.5px}
+
+.week-bar{border-color:var(--line);border-radius:14px;padding:13px 20px;box-shadow:var(--shadow);margin-bottom:18px}
+.week-bar:hover{border-color:#cfd6cb}
+.wb-title{color:#1f2a24;font-weight:600}
+.wb-sub{color:var(--muted)}
+.wb-go{color:#48604f}
+
+.toolbar{gap:10px;margin-bottom:14px}
+.search{height:38px;border-radius:10px;border-color:var(--line);color:#2a3038}
+.search:focus{border-color:#8aa391}
+table.ledger th{font-size:12px;color:#8b93a0;font-weight:500;background:#faf9f5;padding:12px 14px;border-bottom-color:var(--line)}
+table.ledger td{padding:14px;border-bottom-color:var(--line2);color:#3a434e}
+table.ledger tr.rowlink:hover td{background:#faf9f5}
+.case-name{font-size:13.5px;color:#1f2a24}
+.vs{color:#a6adb8}
+.case-sub{color:#8b93a0;margin-top:4px;line-height:1.55}
+.ledger-foot{color:#8b93a0}
+.btn.slim{padding:0 11px;height:34px;font-size:12.5px;color:#5f6874;border-color:var(--line);background:#fbfaf6;white-space:nowrap}
+.btn.slim:hover{background:#f4f1e9;border-color:#d0ccc0}
+.ledger-msg{display:inline-block;font-size:12.5px;color:#46604f;background:#eef2ec;border-radius:8px;padding:7px 12px;margin:-4px 2px 12px}
+.opt-add{display:flex;gap:8px;margin-bottom:4px}
+.opt-add input{flex:1;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:13px;outline:none;background:#fff;color:#2a3038;min-width:0}
+.opt-add input:focus{border-color:#8aa391}
+.opt-hint{font-size:12px;color:#8b93a0;line-height:1.75;margin:2px 0 12px}
+.opt-list-head{font-size:12.5px;font-weight:600;color:#5f6874;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 2px 7px;border-bottom:1px solid var(--line2)}
+.opt-list{max-height:330px;overflow:auto}
+.opt-row{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line2);font-size:13px;color:#2a3038}
+.opt-row:last-child{border-bottom:none}
+.opt-name{flex:1;min-width:0;word-break:break-word}
+.opt-meta{font-size:12px;color:#8b93a0;white-space:nowrap}
+.opt-ops{display:flex;gap:2px;flex:0 0 auto}
+.opt-input{flex:1;height:32px;border:1px solid #8aa391;border-radius:8px;padding:0 8px;font-size:13px;outline:none;background:#fff;min-width:0;color:#2a3038}
+.opt-err{font-size:12.5px;color:#b42318;line-height:1.7;margin-top:6px}
+.opt-err:empty{display:none}
+.opt-row .mini-btn{height:28px;margin-right:0}
+.sdot{background:#5e8a74}
+.sdot.closed{background:#4f8a64}
+.sdot.idle{background:#b08a5a}
+.back{color:#48604f;margin-bottom:10px}
+.d-title{font-size:20px;color:#1f2a24}
+.mchip{background:#f3f1ea;color:#5f6874;padding:2px 9px;border-radius:6px}
+.d-actions .btn{padding:8px 14px}
+.add-entry{background:#faf9f5;border-color:#ddd9ce;border-radius:12px;padding:12px 13px}
+.add-entry textarea, .add-row input[type=date], .todo-add input, .field input, .field select, .field textarea{border-color:var(--line);border-radius:9px;color:#2a3038}
+.add-entry textarea:focus, .add-row input:focus, .todo-add input:focus, .field input:focus, .field select:focus, .field textarea:focus{border-color:#8aa391}
+.tl-item{padding:14px 0;border-bottom-color:var(--line2)}
+.tl-date{color:#5d6b62}
+.latest-tag{background:var(--brand);border-radius:5px;font-weight:500}
+.tl-text{color:#3a434e;line-height:1.78}
+.kv dt{color:#8b93a0;padding:8px 0}
+.kv dd{color:#333c47;padding:8px 0}
+.todo-text{color:#3a434e}
+.todo-add .day-select{height:34px}
+.contact-name{color:#23282f}
+.role-tag{border-radius:6px;font-weight:500}
+.role-tag.judge{background:#ecf0f7;color:#3e5a86}
+.role-tag.lawyer{background:#eaf3ef;color:#3c6e5b}
+.pj{color:#333c47}
+.node-date{color:#5d6b62}
+.plan-toolbar .week-nav{border-color:var(--line);border-radius:12px;padding:5px 8px;gap:8px}
+.wk-btn{background:#f4f2ec;border-radius:8px;color:#4a525c}
+.wk-btn:hover{background:#eae7de}
+.wk-label{color:#1f2a24;letter-spacing:.3px}
+.wk-tag{background:var(--brand-soft);color:#3f5b4a;font-weight:500}
+.plan-exportbar label{color:var(--muted)}
+.plan-exportbar input{border-color:var(--line);border-radius:9px;color:#2a3038}
+.plan-exportbar .btn{padding:7px 13px}
+.plan-kpis{gap:36px;padding:2px 4px 16px;border-bottom-color:var(--line2)}
+.pki b{font-size:22px;color:#1f2a24}
+.pki.danger b{color:#a34437}
+.plan-msg{background:#eef2ec;color:#3f5b4a}
+.plan-group{margin-top:24px}
+.plan-group-head{font-size:12.5px;color:#7a8492;letter-spacing:.4px;padding-bottom:5px}
+.plan-group-head .cnt{color:#a0a7b2}
+.plan-group-head .today-tag{background:#f8efe2;color:#96662a;font-weight:500;border-radius:5px}
+.plan-group.overdue .plan-group-head{color:#a34437}
+.plan-row{padding:10px 8px;border-bottom-color:var(--line2)}
+.plan-row:hover{background:#faf9f5}
+.plan-input{font-size:13.5px;color:#2a3038}
+.plan-meta{gap:6px;margin-top:5px}
+.plan-side .day-select{height:28px;border-color:transparent;color:#8b93a0;background:transparent;padding:2px 4px}
+.plan-side .day-select:hover, .plan-side .day-select:focus{border-color:var(--line);background:#fff;color:#3a434e}
+.plan-row .x{color:#b6bcc6}
+.empty-day{padding:6px 8px 6px 38px;color:#b0b6c0}
+.plan-hint{font-size:12.5px;color:#8b93a0;line-height:1.9;margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+.tag{padding:1px 8px;font-weight:400;border-radius:6px;line-height:1.7}
+.tag.week{background:#eef2ec;color:#46604f}
+.tag.over{background:#f7e9e6;color:#a34437}
+.tag.ok{background:#eaf2ec;color:#3f6b4a}
+.tag.src{background:#e8f1f0;color:#2f6f6a}
+.tag.free{background:#f0edf6;color:#5f5382}
+.case-chip{background:#f2f4ef;color:#4c5a50;border-radius:6px;padding:1px 8px}
+.case-chip:hover{background:#e7ece3}
+.chk-line{color:#3a434e}
+.cal-cell{border-color:var(--line2);border-radius:9px}
+.cal-cell.today{border-color:#8aa391;background:#f3f6f1}
+.cal-date{background:#f5f3ec}
+.cal-item{padding:11px 6px;border-bottom-color:var(--line2)}
+.cal-item:hover{background:#faf9f5}
+.cal-title{color:#2a3038}
+.cal-month{color:#23282f;border-top-color:var(--line2)}
+.cal-dow{color:#8b93a0}
+.cal-legend{color:#8b93a0}
+.dot.hear{background:#b58346}
+.dot.ddl{background:#b4554a}
+.modal{border-radius:18px}
+.modal h3{color:#1f2a24}
+.overlay{background:rgba(28,34,30,.42)}
+.todo-add .day-select{color:#4a525c}
+@media (max-width:1100px){
+  .overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov:nth-child(3){border-left:none;border-top:1px solid var(--line2)}
+  .ov:nth-child(4){border-top:1px solid var(--line2)}
+}
+@media (max-width:1100px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-grid,.detail-grid,.cal-wrap{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+  .sidebar{display:none}
+  .main{padding:18px 16px 60px}
+  .form{grid-template-columns:1fr}
+  .field.span2{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">案</div>
+      <div><h1>案件管理台</h1><span>原型 v0.1 · 演示版</span></div>
+    </div>
+    <button class="nav-item" data-view="dashboard" onclick="go('dashboard')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+      工作台
+    </button>
+    <button class="nav-item" data-view="plan" onclick="go('plan')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="1.8"/><path d="M5 8.2l2 2 4-4.2"/></svg>
+      每周工作计划
+    </button>
+    <button class="nav-item" data-view="ledger" onclick="go('ledger')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/><circle cx="2" cy="4" r=".6" fill="currentColor"/></svg>
+      案件台账
+    </button>
+    <button class="nav-item" data-view="calendar" onclick="go('calendar')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.8v2.6M11 1.8v2.6"/></svg>
+      节点日历
+    </button>
+    <button class="nav-item" data-view="directory" onclick="go('directory')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.4" r="2.6"/><path d="M2.8 13.6c.8-2.4 2.8-3.6 5.2-3.6s4.4 1.2 5.2 3.6"/></svg>
+      人员通讯录
+    </button>
+    <div class="side-note">
+      <b>原型说明</b><br>
+      演示数据：2026年1–3月，20 件案件，来自你的《案件进展表》。<br>
+      页面里的新增、修改、勾选都只在内存中，刷新即还原，不会写入任何文件。
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">工作台</h2>
+        <div class="sub" id="pageSub">打开就知道今天该干什么</div>
+      </div>
+      <div class="top-controls">
+        <label for="demoDate">演示基准日</label>
+        <select class="sel" id="demoDate" onchange="changeDate(this.value)">
+          <option value="2026-12-16">2026-12-16（今天）</option>
+          <option value="2026-10-01">2026-10-01</option>
+          <option value="2026-06-01">2026-06-01</option>
+          <option value="2026-03-01">2026-03-01</option>
+        </select>
+        <button class="btn ghost" onclick="location.reload()">重置原型</button>
+      </div>
+    </div>
+    <div id="view"></div>
+    <div class="footnote">原型仅用于确认字段、布局与操作流程；正式版会把数据保存在本机数据库，并自动备份。</div>
+  </div>
+</div>
+<div id="modalRoot"></div>
+
+<script id="app-js">
+const RAW = [
+{"row":3,"m":"1月","wf":"被告","yg":"吴荣江","bg":"傅红芳、赵学伟","ay":"财产损害赔偿纠纷","bd":"","gx":"高陵区人民法院","jz":"2026.1.9 接收案件，了解案情；\n2026.1.12 整理、收集证据材料；\n2026.1.13 做被告支付房租统计表、起草答辩状初稿；\n2026.1.15 起草谈话笔录\n2026.1.19 起草答辩状、证据目录\n2026.1.20 与当事人沟通补充证据材料\n2026.1.21 修改答辩状、告知当事人需要准备的证据原件\n2026.1.22 西安是高陵区人民法院开庭质证（接下来等待再次开庭）\n2026.3.27 起草质证意见\n2026.3.31 下午14点20分高陵法院质证\n2026.4.20 现场勘察房屋损失鉴定\n2026.5.11收到补交评估费通知，截止2026年5月14日\n2026.5.18 补缴鉴定费\n2026.5.20 收到法院评估损失鉴定报告\n2026.6.8 高陵区法院开庭\n2026.6.10 起草代理意见并邮寄  6.11 法院已签收","pj":"","sf":"","bz":""},
+{"row":4,"m":"1月","wf":"原告","yg":"尚秋燕","bg":"闫XX","ay":"婚前协议","bd":"非诉","gx":"杨凌区人民法院","jz":"1、2026.1.16 了解案情\n2、2026.1.19 起草婚前协议初稿、与当事人沟通修改婚前协议","pj":"","sf":"","bz":"已结案"},
+{"row":5,"m":"1月","wf":"原告","yg":"石园园","bg":"石军昌","ay":"提供劳务者责任纠纷","bd":"","gx":"咸阳中院","jz":"2026.1.5起草上诉状初稿\n2026.1.6去法院提交上诉状\n2026.2.12收到传票，于3月19日早上9点在咸阳中院开庭\n2026.3.18整理证据材料，代理词\n2026.3.19前往咸阳中院开庭\n2026.4.1收到判决书，维持一审原判，本判决为终审判决。","pj":"","sf":"","bz":""},
+{"row":6,"m":"1月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"陕西武功建筑工程总公司","ay":"买卖合同纠纷","bd":"","gx":"武功法院","jz":"2026.1.13接受案件，了解案情\n2026.1.16整理、收集证据材料","pj":"","sf":"","bz":""},
+{"row":7,"m":"1月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"陕西鸿天佳程实业有限公司","ay":"买卖合同纠纷","bd":"执行异议之诉","gx":"武功法院","jz":"2025.12.4 起草执行异议之诉诉状\n2025.12.5 前往武功法院立案成功（执行异议之诉）\n2025.12.15 起草拍卖、变卖申请书、恢复执行申请书\n2026.1.4 收到法院诉费缴纳通知书，通知原告缴纳诉讼费\n2026.1.5 原告已缴纳诉讼费\n2026.1.14案件已分配至李涛法官37293715\n2026.3.3 收到传票，于2026.3.18上午9点开庭\n2026.3.16 起草代理词\n2026.3.17 起草和解协议、证据目录\n2026.3.18 武功法院开庭\n2026.3.23 起草自愿代偿承诺书，前往武功法院与被告达成和解，等待履行（2026年5月15日前一次性支付159551元）\n2026.5.11 提醒被告15日前付款\n2026.5.15 鸿天佳程担保人钮大伟给我们打电话了，说这几天有别的工程正在给他结算着，过几天会把钱转过来  5.19-5.22 催担保人付款\n2026.5.26 联系执行法官追加股东需提交的申请材料\n2026.5.27 起草恢复执行申请书\n2026.5.28 催担保人付款，承诺5.29付\n2026.6.1 催担保人付款，要求走私户，已发送私户收款账户信息（承诺先付10万）\n2026.6.2 收到鸿天佳程担保人付款10万\n2026.6.17 前往亿立泰取盖章材料\n2026.6.18-6.22 催促鸿天佳程付款并同步联系法官送材料（一直未联系上法官）\n2026.6.23 联系上法官约时间送恢复执行的材料\n2026.6.24 前往武功法院送恢复执行材料  2026.7.9 付5万，7.10付9551（因时间违约，继续就剩余款项35245.81元恢复执行）\n2026.7.27 法院已冻结鸿天佳程账户，目前只有900多块钱","pj":"","sf":"","bz":""},
+{"row":8,"m":"1月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"陕西康圣建设工程有限公司","ay":"买卖合同纠纷","bd":"执行异议之诉","gx":"武功法院","jz":"2025.12.1起草执行异议之诉\n2025.12.5前往亿立泰签字盖章，去武功法院立案\n2026.1.4 收到法院诉费缴纳通知书，通知原告缴纳诉讼费\n2026.1.5 原告已缴纳诉讼费\n2026.1.14案件已分配至李涛法官37293715\n2026.3.3因无法联系到被告，传票无法送达\n2026.3.24 收到传票，于2026年4月3日上午9点开庭  2026.4.3已开庭，待判决     2026.4.20收到判决，追加股东刘开富、王斐，法院已支持\n2026.4.27被告王斐上诉了，接下来等待二审开庭   应诉答辩\n2026.5.20收到二审传票，于2026 年 06 月 17 日 上午10点开庭\n2026.6.8起草二审答辩状\n2026.6.17已开庭，等待二审判决\n2026.8.4收到二审判决（维持原判）\n2026.8.5起草恢复执行申请书初稿\n2026.9.1与法官沟通追加股东执行恢复材料事宜\n2026.9.18将恢复材料发给当事人盖章\n2026.9.20前往法院提交恢复材料","pj":"","sf":"","bz":""},
+{"row":10,"m":"2月","wf":"原告","yg":"何翠利","bg":"西北农林科技大学","ay":"劳动争议纠纷","bd":"27996.66元","gx":"杨陵区人民法院","jz":"2026.2.5接收案件，了解案情2026.2.6收集整理证据材料\n2026.2.9起草解除合同通知书，指导当事人邮寄\n2026.2.10起草劳动仲裁申请书，当事人已签字\n2026.2.11提交仲裁申请，已立案\n2026.2.26驳回申请，准备诉讼材料\n2026.3.2起草好诉状，约当事人签字\n2026.3.5杨凌法院现场立案成功\n2026.3.25联系被告负责人谈和解事宜\n2026.4.22接到法院电话，初步定在2026.5.15上午9点开庭，\n并告知当事人准备病案证据材料2026.5.6起草证据目录\n2026.5.12与被告律师沟通和解事宜\n2026.5.13打印证据材料\n2026.5.15杨凌法院开庭、已拿到调解书(6.1前付18000元)\n2026.5.25收到被告支付的18000元，已结案","pj":"一、被告西北农林科技大学于2026年6月1日前向原告何翠利支付补偿金18000元。\n二、原、被告双方就劳:上述协议，不违反法律\n动期间再无其他争议。\n规定，本院予以确认。\n案件受理费10元(原告何翠利承担。\n已预交)，减半收取计5元，\n由原告何翠利承担。","sf":"3500","bz":"已结案"},
+{"row":11,"m":"2月","wf":"原告","yg":"杨会荣","bg":"西北农林科技大学","ay":"劳动争议纠纷","bd":"","gx":"杨陵区人民法院","jz":"2026.2.5 接收案件，了解案情\n2026.2.7 收集证据，起草仲裁申请书初稿 \n2026.2.9 起草解除合同通知书，指导当事人邮寄\n2026.2.10 起草劳动仲裁申请书，当事人已签字 \n2026.2.11 提交仲裁申请，已立案\n2026.2.26 驳回申请，准备诉讼材料\n2026.3.2 起草好诉状，约当事人签字\n2026.3.5 前往法院成功立案\n2026.5.11 推进案件进展，法院反馈由速裁庭退回立案庭重新排队\n2026.5.19 给法院打电话，反馈已分至王丹萍法官，联系电话：029-87093363转5107\n2026.7.6 联系法院推进案件进展，法院反馈目前传票发到25年7月，今年8月的庭都已经排满了，咱是5月份案件才分到法官这的，还得耐心等待，让法官联系被告看是否能调解\n2026.9.17收到传票，于2026.10.23上午9点开庭\n2026.10.21收到","pj":"","sf":"","bz":""},
+{"row":12,"m":"2月","wf":"原告","yg":"杨凌新希望科贸有限公司","bg":"杨凌丽彩实业有限公司","ay":"买卖合同纠纷","bd":"128175.7元","gx":"杨陵区人民法院","jz":"2026.2.10 接收案件、了解案情\n2026.2.24 整理需要准备的证据材料\n2026.2.25 整理发票、统计金额\n2026.3.2 与李格格对账（发票有问题，需重新整理），沟通聊天记录细节问题\n2026.3.5 与李格格对账、统计收条金额、沟通案件细节\n2026.3.12起草诉状\n2026.3.16前往法院已成功立案\n2026.3.25 讨论应诉方案\n2026.4.13 杨凌区法院开庭调解，等待出具调解书\n2026.4.14 因法官利息计算错误，重新去法院签笔录\n2026.4.14 已收到法院调解书（原件在原告处），8月31日前支付第一笔2万\n2026.9.3  前往法院申请强制执行立案","pj":"","sf":"","bz":""},
+{"row":13,"m":"2月","wf":"原告","yg":"张恒","bg":"张旭朝","ay":"不当得利纠纷","bd":"48000元","gx":"铜川市耀州区人民法院","jz":"2026.2.12 接受案件、了解案情   \n2026.2.28 整理需要的证据材料\n2026.3.2  起诉状初稿\n2026.3.9  催要证据（聊天记录截图）\n2026.3.15 收到全部聊天记录截图并整理\n2026.3.20 当事人核对诉状的金额\n2026.3.24 查询案件被告信息\n2026.4.14 网上立案\n2026.4.30 网上审核未通过\n2026.5.26 线下邮寄材料\n2026.5.27 快递显示已签收\n2026.5.28 向法院核实邮寄的纸质材料签收情况（已签收）\n2026.6.10  联系法院并向当事人反馈已经分法官了，等待排期\n2026.6.24  联系法官，法官称还未电话联系到被告，需到提供的被告地址联系被告，还需等待。\n2026.7.6   联系法院，先进行调解\n2026.7.16  联系法官称未联系被告，等安排时间去线下找被告。\n2026.7.31  法院称工作忙，得等时间。\n2026.8.27  案件还未联系到被告，法院称还需等。\n2026.9.17  联系法官说是被告不认识原告，重新排期。\n2026.10.14 和法院联系，说是今年的立案还没开始分，给当事人反馈已催法官\n2026.12.3  和法院联系，反馈还在排期中，有进展会打电话\n2026.12.7  罗总联系法院后，法院回应案子才排到去年","pj":"","sf":"","bz":""},
+{"row":15,"m":"3月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"陕西省西咸新区空港新城开发建设集团有限公司","ay":"票据纠纷","bd":"10万元+利息？","gx":"西咸新区法院","jz":"2026.2.26接受案件，了解详情\n2026.3.5起草诉状初稿\n2026.3.10催要证据\n2026.3.16收到证据\n2026.3.23梳理完所有证据，缺少证据，与当事人沟通提供相应证据\n2026.3.25写代付协议、以物抵债协议\n2026.3.27将代付协议、以物抵债协议发给当事人盖章\n2026.4.11收到盖章的代付协议、以物抵债协议扫描件，但以物抵债协议里的内容没填写\n2026.4.23联系当事人沟通案件证据材料（增加第三人）\n2026.5.12给被告发律师函\n2026.5.19研究案件，增加西安瑞晖公司作为第二被告，确定最终诉状，发给当事人盖章\n2026.5.21前往西咸新区人民法院线下立案\n2026.6.30打电话催办案件进展，法院反馈还没有那么快，立案后2-3个月才往下分，让等通知\n2026.7.22今日催办案件进展，法院反馈目前分到5月初的案件，先分的是案号，然后发缴费通知，交完费后等待分配承办法官\n8.18收到缴诉讼费通知，提醒当事人尽快缴纳\n8.21当事人已缴纳诉讼费\n2026.10.13今日推进案件进展，案件已分配至冯慧君法官处，联系电话：029-32207129","pj":"","sf":"","bz":""},
+{"row":16,"m":"3月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"西安瑞晖建筑工程有限公司","ay":"不当得利（上诉）","bd":"51312.5","gx":"武功县人民法院","jz":"","pj":"","sf":"","bz":""},
+{"row":17,"m":"3月","wf":"被告","yg":"杨苗苗","bg":"彭超","ay":"离婚纠纷","bd":"","gx":"武功县人民法院","jz":"2026.3.9  接收案件，了解案情\n2026.3.10 起草答辩状\n2026.3.13 整理证据\n2026.3.17 写谈话笔录","pj":"","sf":"","bz":""},
+{"row":18,"m":"3月","wf":"原告","yg":"陕西志奇防水保温工程有限公司","bg":"宝鸡建安集团股份有限公司（第四分公司）-博学嘉苑项目","ay":"买卖合同纠纷","bd":"198125元","gx":"宝鸡市人民法院","jz":"2026.3.10 接收案件，了解案情，告知当事人需补充的证据材料\n2026.3.11 起草诉状初稿（旧版）\n2026.3.17 整理所有证据材料\n2026.3.23 修改旧版诉状定稿\n2026.3.24 起草要素版起诉状、当事人确认没问题已签字\n2026.3.26 网上立案\n2026.4.2 审核未通过\n2026.4.3 邮寄立案材料，4月5日已签收\n2026.4.10 诉讼费已缴纳，等待分法官\n2026.5.9 催办案件，立案庭反馈目前分到 3 月中旬交费的案件。咱们是4.10缴纳的诉讼费，暂未分配承办法官，需耐心等候排期分案\n2026.5.12 当事人来告知被告同意调解，接下来联系被告负责人（18292756789宝鸡建安杨经理）出和解协议，联系法院尽快分配法官出具调解书\n2026.5.19 联系了宝鸡建安的杨经理，初步沟通基本上半年内支付完。我们还想争取一下时间再提前一点，今天只是初步谈一下，过几天给他打电话再沟通\n2026.5.25 联系被告，还款时间无法提前，诉讼成本要跟领导协商后回电\n2026.5.28 催办案件，立案庭反馈目前买卖合同纠纷类型的案件实在太多了，还在排期中，暂未分配承办法官，大概到6月底会往下分，需耐心等候排期分案。\n2026.5.29 联系宝鸡建安杨经理沟通案件情况，他说领导出差还没有回来，需要和领导见面沟通\n2026.6.16 今天联系渭滨法院立案庭了解案件分配进度，法院当前分到 3 月缴费的案子，咱是 4 月 10 日缴的费，法院是按照缴费先后排期的，大概到 7 月份案件会往下分\n2026.6.26  催案件，排队中，让耐心等待\n2026.6.30  催案件，排队中，让耐心等待\n2026.7.16  因为刚开始说调，分到了调解室，被告没诚意没调成，重新退回的到立案庭，再重新走一遍接案登记扫描等程序，比较慢\n2026.8.12  \n2026.8.31当事人过来在保全材料上盖章，案件分配至清姜法庭高法官，联系电话0917-3618731","pj":"","sf":"","bz":""},
+{"row":19,"m":"3月","wf":"原告","yg":"陕西志奇防水保温工程有限公司","bg":"宝鸡建安集团股份有限公司（第四分公司）-人才公寓项目","ay":"买卖合同纠纷","bd":"256250（本金）+23238.31（利息）+19500（律师费）","gx":"宝鸡市人民法院","jz":"2026.3.10 接收案件，了解案情，告知当事人需补充的证据材料\n2026.3.11 起草诉状初稿（旧版）2026.3.17 整理所有证据材料\n2026.3.23 修改旧版诉状定稿\n2026.3.24 起草要素版起诉状、当事人确认没问题已签字\n2026.3.26 网上立案\n2026.4.2 审核未通过\n2026.4.3 邮寄立案材料，4月5日已签收\n2026.4.10 诉讼费已缴纳，等待分法官\n2026.5.9 催办案件，立案庭反馈目前分到 3 月中旬交费的案件。咱们是4.10缴纳的诉讼费，暂未分配承办法官，需耐心等候排期分案。\n2026.5.12 当事人来告知被告同意调解，接下来联系被告负责人（18292756789宝鸡建安杨经理）出和解协议，联系法院尽快分配法官出具调解书。\n2026.5.19 联系了宝鸡建安的杨经理，初步沟通基本上半年内支付完。我们还想争取一下时间再提前一点，今天只是初步谈一下，过几天给他打电话再沟通\n2026.5.25 联系被告，还款时间无法提前，诉讼成本要跟领导协商后回电\n2026.5.28 催办案件，立案庭反馈目前买卖合同纠纷类型的案件实在太多了，还在排期中，暂未分配承办法官，大概到6月底会往下分，需耐心等候排期分案。\n2026.5.29 联系宝鸡建安杨经理沟通案件情况，他说领导出差还没有回来，需要和领导见面沟通\n2026.6.16 今天联系渭滨法院立案庭了解案件分配进度，法院当前分到 3 月缴费的案子，咱是 4 月 10 日缴的费，法院是按照缴费先后排期的，大概到 7 月份案件会往下分\n2026.6.26催案件，排队中，让耐心等待\n2026.6.30催办案件进展，调解法官将案件重新退回立案庭\n2026.7.16因为刚开始说调，分到了调解室，被告没诚意没调成，重新退回的到立案庭，再重新走一遍接案登记扫描等程序，\n2026.8.31当事人过来在保全材料上盖章，案件分配至清姜法庭高法官，联系电话0917-3618731\n2026.9.7联系法官沟通保全事宜\n2026.9.9推进案件进展，希望法官尽快安排开庭\n2026.9.17收到传票，于2026.10.27开庭","pj":"","sf":"","bz":""},
+{"row":20,"m":"3月","wf":"原告","yg":"尹轮珍","bg":"西安红昊元建设工程有限公司、郑纪磊、杜少平","ay":"买卖合同纠纷","bd":"467865元","gx":"长安区人民法院","jz":"2026.3.12 接收案件，了解案情，告知当事人需补充的证据材料\n2026.3.13 整理证据材料\n2026.3.16起草债权转让合同\n2026.3.17起草起诉状（旧版）\n2026.3.20 起草债权转让通知书\n2026.3.24 起草情况说明\n2026.3.27-4.27 沟通、推进案件进展，因没决定好，暂停推进、等待\n2026.4.28 当事人和对方协商用车位顶\n2026.5.9  与当事人沟通案件推进情况，当事人说再给对方两个月宽限时间（到 7月9号左右再问） \n2026.6.28  联系当事人问对方有没有还款意向，当事人说再等等\n2026.7.21 联系当事人，当事人说与对方达成和解","pj":"","sf":"","bz":""},
+{"row":21,"m":"3月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"贵州建工集团第四建筑工程有限责任公司、李宁","ay":"买卖合同纠纷","bd":"815490（本金）+81391（利息）","gx":"杨陵区人民法院","jz":"2026.3.16接受案件，了解案情\n2026.3.17告知当事人提供证据材料\n2026.3.19当事人提供的材料不全，先起草诉状初稿\n2026.3.20缺少证据，联系当事人要相关证据材料\n2026.3.26前往当事人处相关案件进展，催证据\n2026.4.2前往当事人处拿相关证据材料\n缺少证据，待补充\n2026.5.21收到小票证据\n2025.5.26确定起诉状\n2025.5.28线下立案\n2026.6.30 刚打电话催办案件进展，立案庭反馈目前分到 3 月底的案件。咱们是5月底立的案，暂未分配承办法官，需耐心等候排期分案\n2026.7.22刚打电话催办案件进展，立案庭反馈目前分到 3 月底的案件。咱们是5月底立的案，暂未分配承办法官，预计8月底9月初会分下去\n2026.9.3 今日催办案件进展，与贵州四建的案件已分配至刘雪梅法官处，联系电话：87093363转5210","pj":"","sf":"","bz":""},
+{"row":22,"m":"3月","wf":"原告","yg":"咸阳亿立泰建材有限公司","bg":"杨凌子辰房地产开发有限公司","ay":"买卖合同纠纷","bd":"1382695（本金）+12098.58（利息）","gx":"杨陵区人民法院","jz":"2026.3.17接受案件\n2026.3.20催证据\n2026.3.27收到证据，了解案情，整理证据，起草诉状初稿\n2026.3.30缺少证据，与当事人沟通提供相应证据\n2026.3.31根据新证据修改诉状\n2026.4.2将诉状发给当事人与其沟通是因缺少证据，否将结算单签字人作为第二被告\n2026.4.21前往派出所调取第三人身份信息\n2026.4.23前往法院立案\n2026.5.28推进案件进展，暂时还未分法官\n2026.6.26今日催办案件进展，与子辰房地产案件已分至陈育盟陈法官处，联系电话：029-87093363转5403\n2026.7.1今日与法官沟通财产保全事宜，因对方是房地产公司法官建议不予做，坚持要做就得当事人过来做个笔录\n2026.7.15联系法官说和对方没调成，对方拿高价房抵无法达成一致，继续走审判程序，但法官意思让双方继续调解\n2026.7.22给亿立泰杨经理打电话询问对接情况，说目前还在选房状态，上级领导还没有表示\n2026.8.3准备做保全，当事人说先等待，在和对方调解中\n2026.8.4双方达成和解，调解书已出","pj":"","sf":"","bz":""},
+{"row":23,"m":"3月","wf":"原告","yg":"夏格宁","bg":"西北农林科技大学","ay":"劳动争议纠纷","bd":"","gx":"杨陵区人民法院","jz":"2026.3.30 接收案件，了解案情\n2026.3.31 整理证据材料\n2026.4.1 起草劳动仲裁申请书初稿\n2026.4.2 补充相关证据材料，全面梳理案情\n2026.4.7 起草劳动仲裁申请书初稿\n2026.4.8 补充证据材料，重新计算经济赔偿金标准\n2026.4.9 起草民事起诉状旧版、要素板，当事人确认签字\n2026.4.14 前往杨陵仲裁委员会提交材料，收到不予受理通知书\n2026.4.22 前往杨陵区法院立案成功\n2026.5.14 催办案件，法院反馈案件从速裁庭退回，等待分配法官\n2026.7.6 催办案件，排期中，待分配法官\n2026.7.27 催办案件，立案庭反馈案件已分至张艺芳（刘雨荣）法官，电话029-87093363转5201，大概在9月份开庭\n2026.8.26收到传票，于2026.9.9下午2点30开庭\n2026.9.3收到诉讼费缴纳通知\n2026.9.6当事人诉讼费已缴纳\n2026.9.7让当事人准备开庭所需证据材料原件\n2026.9.8和当事人沟通了解具体事实情况，写证据目录及代理词\n2026.9.9已开庭\n2026.9.10约当事人过来听被告提供的录音是否真实\n2026.9.15针对录音写质证意见及代理意见\n2026.9.16前往法院提交代理意见，和法官沟通调解事宜\n2026.9.23 收到被告新的调解方案\n2026.10.8 向当事人反馈被告的调解金额\n2026.10.14 法院组织调解，并出具调解书\n2026.10.15 当事人办理失业金\n2026.11.13 当事人收到被告支付的55000元\n2026.11.16 当事人反馈收到了被告支付的款项\n2026.11.30 当事人反馈已领取到失业金（已结案）","pj":"一、原告夏格宁与被告西北农林科技大学协商一致于2025年12月22日解除劳动用工关系，由原告夏格宁自行办理失业保险金领取手续。\n二、被告西北农林科技大学于2026年11月20日前支付原告\n夏格宁各项补偿费用55000元。\n三、原、被告双方再无其他争议。\n案件受理费10元(原告已预交)，减半收取5元，由原告夏\n格宁承担。","sf":"3500","bz":"已结案"},
+{"row":24,"m":"3月","wf":"原告","yg":"代海飞","bg":"张文萍","ay":"借款纠纷","bd":"","gx":"","jz":"2026.3.10  接受案件，了解案情\n2026.3.12  告知当事人需补充的证据材料并写诉状\n2026.3.16  起诉状写好并发给当事人核实，准备好了立案材料\n2026.4.3   给当事人发代理词以及证据目录","pj":"","sf":"","bz":""}
+];
+
+const REAL_TODAY = '2026-12-16';
+const STAGE_ORDER = ['立案准备','已立案·等排期','待开庭','审理中','已判决','待归档','已调解/和解','执行中','已结案','待补充'];
+const STAGE_STYLE = {
+  '立案准备':['#f0f1ee','#5b6470'],
+  '已立案·等排期':['#ecf0f7','#3e5a86'],
+  '待开庭':['#f8efe2','#96662a'],
+  '审理中':['#e9f0f7','#2f5c8a'],
+  '已判决':['#e9f2ee','#3c6e5b'],
+  '待归档':['#f0edf6','#625485'],
+  '已调解/和解':['#e8f2f1','#2f6f6a'],
+  '执行中':['#f2eef6','#6a4f86'],
+  '已结案':['#eaf2ec','#3f6b4a'],
+  '待补充':['#f7ecea','#9a4a3f']
+};
+const TONE = {
+  danger:['#f7e9e6','#a34437'],
+  warn:['#f8efe2','#96662a'],
+  info:['#eaf0f6','#3e5a82'],
+  plain:['#eff1ec','#5a636e']
+};
+// 承办法官：仅从 20 条演示案件的进展文本里能明确读出的部分，其余留空待补
+const JUDGE_BY_ROW = { 7:'李涛', 8:'李涛', 11:'王丹萍', 15:'冯慧君', 18:'高法官', 19:'高法官', 21:'刘雪梅', 22:'陈育盟', 23:'张艺芳' };
+// 人员通讯录（原型内存在内存里）：法官 / 律师
+const CONTACTS = {
+  judge: [
+    { id:'j1', name:'李涛', org:'武功县人民法院', phone:'37293715', note:'案7、案8 进展中提及“分配至李涛法官37293715”' },
+    { id:'j2', name:'王丹萍', org:'杨陵区人民法院', phone:'029-87093363转5107', note:'案11 进展中提及' },
+    { id:'j3', name:'冯慧君', org:'西咸新区法院', phone:'029-32207129', note:'案15 进展中提及' },
+    { id:'j4', name:'高法官', org:'宝鸡市渭滨区法院·清姜法庭', phone:'0917-3618731', note:'案18、案19 进展中提及，原文未记全名' },
+    { id:'j5', name:'刘雪梅', org:'杨陵区人民法院', phone:'029-87093363转5210', note:'案21 进展中提及' },
+    { id:'j6', name:'陈育盟', org:'杨陵区人民法院', phone:'029-87093363转5403', note:'案22 进展中提及' },
+    { id:'j7', name:'张艺芳', org:'杨陵区人民法院', phone:'029-87093363转5201', note:'案23 进展中提及（原文括号内另有“刘雨荣”）' }
+  ],
+  lawyer: [
+    { id:'l1', name:'刘玲玲', org:'', phone:'', note:'本表（sheet 名“2026刘玲玲”）的承办律师，电话待补充' }
+  ]
+};
+function findContact(role, name){
+  if(!name) return null;
+  return (CONTACTS[role] || []).find(p => p.name === name) || null;
+}
+function relatedCases(role, name){
+  return CASES.filter(c => (role === 'judge' ? c.jg : c.ls) === name);
+}
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function iso(y,m,d){ return y + '-' + String(m).padStart(2,'0') + '-' + String(d).padStart(2,'0'); }
+function fmtDot(isoStr){
+  if(!isoStr) return '';
+  const p = isoStr.split('-').map(Number);
+  return p[0] + '.' + p[1] + '.' + p[2];
+}
+function weekday(isoStr){
+  const p = isoStr.split('-').map(Number);
+  return '周' + '日一二三四五六'[new Date(p[0], p[1]-1, p[2]).getDay()];
+}
+function diffDays(a, b){
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  const da = Date.UTC(pa[0], pa[1]-1, pa[2]), db = Date.UTC(pb[0], pb[1]-1, pb[2]);
+  return Math.round((db - da) / 86400000);
+}
+
+const TL_SKIP = new Set(['于','在','截','止','至','前','定','到','（','(','，',',','；',';','：',':','、']);
+const TL_RANGE = new Set(['-','—','–','~']);
+
+function parseTimeline(raw){
+  if(!raw) return [];
+  const s = String(raw).replace(/\r\n?/g,'\n').replace(/\u00a0|\u3000/g,' ')
+    .replace(/(\d)\s*年\s*/g,'$1年').replace(/(\d)\s*月\s*/g,'$1月').replace(/(\d)\s*日/g,'$1日')
+    .replace(/(^|\n)[ \t]*\d+、\s*/g,'$1');
+  const re = /(20\d{2})[.年](\d{1,2})[.月](\d{1,2})日?|(?<![\d.])(\d{1,2})\.(\d{1,2})(?![\d.])/g;
+  const toks = []; let m; let lastYear = 2026;
+  while((m = re.exec(s))){
+    let y, mo, d, full = false;
+    if(m[1]){ y = +m[1]; mo = +m[2]; d = +m[3]; lastYear = y; full = true; }
+    else { mo = +m[4]; d = +m[5]; y = lastYear; }
+    if(mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+    const pre = s.slice(0, m.index);
+    const lineIdx = pre.lastIndexOf('\n') + 1;
+    const atLineStart = /^[ \t]*$/.test(pre.slice(lineIdx));
+    const prevChar = atLineStart ? '\n' : pre.replace(/[ \t]+$/,'').slice(-1);
+    const boundary = full ? true : (atLineStart || /  +$/.test(pre));
+    toks.push({ start:m.index, end:re.lastIndex, y, mo, d, full, boundary, prevChar });
+  }
+  const isSkipTok = t => (t.prevChar !== '\n' && TL_SKIP.has(t.prevChar)) || (t.full ? false : !t.boundary);
+  const isCont = t => TL_RANGE.has(t.prevChar);
+  const clean = x => x.replace(/\s+/g,' ').trim().replace(/[；;，,、]+$/,'').trim();
+  const entries = []; let i = 0;
+  while(i < toks.length){
+    const t = toks[i];
+    if(isSkipTok(t) || isCont(t)){ i++; continue; }
+    const e = { date:iso(t.y, t.mo, t.d), dateText:t.y + '.' + t.mo + '.' + t.d, start:t.end };
+    let j = i + 1;
+    while(j < toks.length && isCont(toks[j]) && /^[\-—–~至]\s*$/.test(s.slice(e.start, toks[j].start))){
+      const r = toks[j];
+      e.dateText += (r.y === t.y ? '–' + r.mo + '.' + r.d : '–' + r.y + '.' + r.mo + '.' + r.d);
+      e.start = r.end; j++;
+    }
+    let k = j;
+    while(k < toks.length && (isSkipTok(toks[k]) || isCont(toks[k]))) k++;
+    const end = k < toks.length ? toks[k].start : s.length;
+    e.text = clean(s.slice(e.start, end));
+    if(e.text) entries.push({ date:e.date, dateText:e.dateText, text:e.text });
+    i = j;
+  }
+  return entries;
+}
+
+function deriveStage(c){
+  const entries = c.entries || [];
+  if((c.bz || '').includes('已结案')) return '已结案';
+  if(!entries.length) return '待补充';
+  const last = entries[entries.length - 1].text;
+  const recent = entries.slice(-3).map(x => x.text).join(' ');
+  if(/恢复执行|强制执行|执行立案|申请执行|执行异议|冻结.*账户|追加股东/.test(recent)) return '执行中';
+  if(/调解书已出|达成和解|已出调解书/.test(recent)) return '已调解/和解';
+  if(/终审判决|维持原判|维持一审原判/.test(last)) return '待归档';
+  if(/收到判决|判决书|已判决/.test(recent)) return '已判决';
+  if(/传票/.test(last) && /开庭/.test(last)) return '待开庭';
+  if(/开庭|质证/.test(recent)) return '审理中';
+  if(/分法官|分配至|承办法官|法官|排期|立案|诉讼费|缴费/.test(recent)) return '已立案·等排期';
+  return '立案准备';
+}
+
+function extractEvents(c){
+  const out = [];
+  for(const e of (c.entries || [])){
+    const t = e.text || '';
+    const tNoParen = t.replace(/[（(][^）)]*[）)]/g, '');
+    const notHear = /(等待|等候|希望|要求|安排|申请|催促|催办|建议|准备|所需|需要|大概|预计|可能)[^。；\n]{0,12}(开庭|质证)/.test(tNoParen)
+      || /质证意见|质证材料/.test(tNoParen)
+      || /(开庭|质证)(后|之后|以后|前)/.test(tNoParen)
+      || /(确认|询问|了解|沟通|落实|核实)[^。；\n]{0,10}(开庭|质证)/.test(tNoParen);
+    if(/开庭|质证/.test(t) && !/未开庭|取消开庭|不开庭/.test(t)){
+      const kind = /质证/.test(t) ? '质证' : '开庭';
+      let date = null;
+      let mm = t.match(/(20\d{2})[.年](\d{1,2})[.月](\d{1,2})日?[^，。；\n]{0,20}?(开庭|质证)/);
+      if(mm){ date = iso(+mm[1], +mm[2], +mm[3]); }
+      else {
+        mm = t.match(/于\s*(\d{1,2})月(\d{1,2})日[^，。；\n]{0,20}?(开庭|质证)/);
+        if(mm){ date = iso(+e.date.slice(0,4), +mm[1], +mm[2]); }
+      }
+      // 写明“某日开庭/质证”的按该日期记节点；只泛泛提到开庭的（未写明日期）则要求不是“等待/希望开庭”“开庭后的进展”等表述
+      if(date){ out.push({ date, kind, text: t }); }
+      else if(!notHear){ out.push({ date: e.date, kind, text: t }); }
+    }
+    if(/截止/.test(t)){
+      const dm = t.match(/截止[^0-9]{0,4}(?:(\d{4})[.年])?(\d{1,2})[.月](\d{1,2})日?/);
+      if(dm){
+        const y = dm[1] ? +dm[1] : +e.date.slice(0,4);
+        const mo = +dm[2], d = +dm[3];
+        if(mo >= 1 && mo <= 12 && d >= 1 && d <= 31) out.push({ date: iso(y, mo, d), kind:'期限', text:t });
+      }
+    }
+  }
+  const seen = new Set();
+  return out.filter(ev => { const k = ev.date + ev.kind; if(seen.has(k)) return false; seen.add(k); return true; })
+            .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const CASES = RAW.map(r => {
+  const c = Object.assign({}, r, { id: r.row, entries: parseTimeline(r.jz), todos: [], stageManual:false, statusManual:false,
+    ah: r.ah || '', jg: r.jg || JUDGE_BY_ROW[r.row] || '', ls: r.ls || '刘玲玲' });
+  c.title = c.yg + ' 诉 ' + c.bg;
+  recalc(c);
+  return c;
+});
+
+function recalc(c){
+  c.entries = c.entries || [];
+  c.lastDate = c.entries.length ? c.entries.map(e => e.date).sort().pop() : null;
+  c.events = extractEvents(c);
+  if(!c.statusManual) c.status = (c.bz || '').includes('已结案') ? '已结案' : '在办';
+  if(!c.stageManual) c.stage = deriveStage(c);
+}
+function insertEntryByDate(c, entry){
+  let idx = -1;
+  for(let i = c.entries.length - 1; i >= 0; i--){
+    if(c.entries[i].date <= entry.date){ idx = i; break; }
+  }
+  c.entries.splice(idx + 1, 0, entry);
+}
+// 台账可维护的“状态”与“案由”选项（原型阶段存内存；正式版会落库）
+const STATUSES = ['在办', '已结案'];
+const CAUSES = Array.from(new Set(RAW.map(r => (r.ay || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+function registerCause(name){
+  const n = String(name || '').trim();
+  if(n && CAUSES.indexOf(n) < 0){
+    CAUSES.push(n);
+    CAUSES.sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+  }
+}
+
+// ===== 每周工作计划：计划事项唯一一份，周计划页与案件详情“执行计划/待办”共用 =====
+const WEEKDAY_NAMES = ['周一','周二','周三','周四','周五'];
+function addDaysStr(ds, n){
+  const p = ds.split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+  return d.toISOString().slice(0,10);
+}
+function mondayOf(ds){            // 周一为一周开始，仅周一至周五
+  const p = ds.split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  const dow = d.getUTCDay();
+  return addDaysStr(ds, -((dow + 6) % 7));
+}
+function fmtMD(ds){ const p = ds.split('-').map(Number); return p[1] + '.' + p[2]; }
+let planSeq = 0;
+function newPlanId(){ planSeq++; return 'p' + Date.now().toString(36) + planSeq; }
+const PLAN = [];
+function seedPlan(caseId, text, week, due){
+  PLAN.push({ id:newPlanId(), caseId, text, week, due, done:false, doneAt:null, synced:false, result:'', carry:0 });
+}
+seedPlan(11, '致电王丹萍法官确认 10.23 开庭后的进展', '2026-12-14', '2026-12-14');
+seedPlan(13, '到耀州区法院窗口核实张恒案排期进度', '2026-12-14', '2026-12-14');
+seedPlan(7, '与执行法官确认鸿天佳程冻结账户划扣进展', '2026-12-14', '2026-12-15');
+seedPlan(19, '联系高法官询问 10.27 开庭后判决进展', '2026-12-14', '2026-12-16');
+seedPlan(15, '问冯慧君法官送达及举证安排', '2026-12-14', '2026-12-17');
+seedPlan(18, '准备生效文书下来后的执行申请材料', '2026-12-14', '2026-12-18');
+seedPlan(16, '联系当事人补齐该案进展记录', '', '');
+seedPlan(null, '整理 12 月案件台账并更新周汇总表', '2026-12-14', '');
+seedPlan(13, '跟进张恒案排期（法院反馈仍在排去年案件）', '2026-12-21', '2026-12-22');
+
+const state = {
+  view: 'dashboard',
+  origin: 'dashboard',
+  caseId: null,
+  today: '2026-12-16',
+  calMonth: '2026-12',
+  q: '',
+  fStatus: 'all',
+  fClient: 'all',
+  fCause: 'all',
+  showAllRem: false,
+  dirRole: 'judge',
+  dirQ: '',
+  personRole: 'judge',
+  personId: null,
+  planWeek: '2026-12-14',
+  planMsg: '',
+  reporter: '徐晗龙五',
+  ledgerMsg: ''
+};
+
+function stageBadge(s){
+  const st = STAGE_STYLE[s] || TONE.plain;
+  return '<span class="stage" style="background:' + st[0] + ';color:' + st[1] + '">' + esc(s) + '</span>';
+}
+function bdg(text, tone){
+  const t = TONE[tone] || TONE.plain;
+  return '<span class="bdg" style="background:' + t[0] + ';color:' + t[1] + '">' + esc(text) + '</span>';
+}
+
+function reminderData(T){
+  const items = [];
+  const seen = new Set();
+  for(const c of CASES){
+    if(c.status !== '在办') continue;
+    for(const ev of (c.events || [])){
+      const d = diffDays(T, ev.date);
+      if(d >= 0 && d <= 30){
+        const soon = d <= 3;
+        items.push({ tone: soon ? 'danger' : 'warn', badge: ev.kind, title: c.title,
+          sub: fmtDot(ev.date) + '（' + weekday(ev.date) + '）' + ev.kind + ' · ' + (d === 0 ? '就是今天' : '还有 ' + d + ' 天'),
+          date: ev.date, caseId: c.id, rank: soon ? 0 : 1 });
+      } else if(ev.kind !== '期限' && d < 0 && d >= -120){
+        const hasLater = c.entries.some(e => e.date > ev.date);
+        if(!hasLater){
+          items.push({ tone:'danger', badge:'待回填', title:c.title,
+            sub: fmtDot(ev.date) + ' 的' + ev.kind + '已过 ' + (-d) + ' 天，之后没有进展记录',
+            date: ev.date, caseId: c.id, rank: 0 });
+          seen.add(c.id);
+        }
+      }
+    }
+    if(c.stage === '待归档' && c.lastDate && c.lastDate <= T && !seen.has(c.id)){
+      items.push({ tone:'warn', badge:'待归档', title:c.title, sub:'终审判决已出，待归档确认',
+        date:c.lastDate || T, caseId:c.id, rank:1 });
+      seen.add(c.id);
+    }
+    if(!c.entries.length && !seen.has(c.id)){
+      items.push({ tone:'warn', badge:'待补充', title:c.title, sub:'该案件尚无任何进展记录',
+        date:T, caseId:c.id, rank:2 });
+      seen.add(c.id);
+    }
+    if(!seen.has(c.id) && c.lastDate){
+      const gap = diffDays(c.lastDate, T);
+      if(gap > 30){
+        items.push({ tone: gap > 60 ? 'warn' : 'info', badge:'未更新', title:c.title,
+          sub:'最近进展 ' + fmtDot(c.lastDate) + ' · 已 ' + gap + ' 天未更新',
+          date:c.lastDate, caseId:c.id, rank: gap > 60 ? 2 : 3 });
+        seen.add(c.id);
+      }
+    }
+  }
+  const curWeek = mondayOf(T);
+  for(const p of PLAN){
+    if(p.done) continue;
+    const c = p.caseId != null ? CASES.find(x => x.id === p.caseId) : null;
+    if(p.week === curWeek){
+      let tone = 'info', badge = '本周计划', rank = 2;
+      let sub = p.text;
+      if(p.due && p.due < T){ tone = 'danger'; badge = '计划逾期'; rank = 1; sub = p.text + ' · 计划 ' + fmtDot(p.due) + '，已过 ' + diffDays(p.due, T) + ' 天'; }
+      else if(p.due === T){ tone = 'warn'; badge = '今天计划'; rank = 1; }
+      if(p.caseId != null && c){
+        items.push({ tone, badge, title:c.title, sub, date:p.due || T, caseId:c.id, planId:p.id, rank });
+      } else {
+        items.push({ tone, badge, title:p.text, sub:'事务 · 不关联案件' + (p.due ? ' · 计划 ' + fmtDot(p.due) : ' · 未指定日期'), date:p.due || T, caseId:null, planId:p.id, rank });
+      }
+    } else if(!p.week && p.caseId != null && c){
+      items.push({ tone:'info', badge:'待办', title:c.title, sub:p.text + ' · 未排入周计划', date:T, caseId:c.id, planId:p.id, rank:3 });
+    }
+  }
+  items.sort((a, b) => (a.rank - b.rank) || a.date.localeCompare(b.date));
+  return items;
+}
+
+function dashHTML(){
+  const T = state.today;
+  const active = CASES.filter(c => c.status === '在办');
+  const closed = CASES.filter(c => c.status === '已结案');
+  const others = CASES.length - active.length - closed.length;
+  const rem = reminderData(T);
+  let upcoming = 0, stale = 0;
+  for(const c of CASES){
+    if(c.status !== '在办') continue;
+    for(const ev of c.events){ const d = diffDays(T, ev.date); if(d >= 0 && d <= 30) upcoming++; }
+    if(!c.lastDate || diffDays(c.lastDate, T) > 30) stale++;
+  }
+  let h = '';
+  h += '<div class="overview">';
+  h += '<div class="ov" style="--c:#4a7a5f"><div class="k"><i></i>在办案件</div><div class="v">' + active.length + '</div><div class="s">全部 ' + CASES.length + ' 件 · 已结案 ' + closed.length + ' 件' + (others ? ' · 其他状态 ' + others + ' 件' : '') + '</div></div>';
+  h += '<div class="ov" style="--c:#6f8f7c"><div class="k"><i></i>已结案</div><div class="v">' + closed.length + '</div><div class="s">状态为“已结案”的案件</div></div>';
+  h += '<div class="ov" style="--c:#b58346"><div class="k"><i></i>近 30 天开庭 / 期限</div><div class="v">' + upcoming + '</div><div class="s">以基准日 ' + fmtDot(T) + ' 计算</div></div>';
+  h += '<div class="ov" style="--c:#b4554a"><div class="k"><i></i>超 30 天未更新</div><div class="v">' + stale + '</div><div class="s">在办案件中需要跟进的</div></div>';
+  h += '</div>';
+
+  const wk = mondayOf(T);
+  const wkItems = PLAN.filter(p => p.week === wk);
+  const wkDone = wkItems.filter(p => p.done).length;
+  const wkOver = wkItems.filter(p => !p.done && p.due && p.due < T).length;
+  h += '<div class="week-bar" onclick="go(\'plan\')"><span class="wb-title">本周计划 ' + fmtMD(wk) + '–' + fmtMD(addDaysStr(wk, 4)) + '</span><span class="wb-sub">共 ' + wkItems.length + ' 项 · 已完成 ' + wkDone + ' 项' + (wkOver ? ' · 逾期 ' + wkOver + ' 项' : '') + '</span><span class="wb-go">打开每周工作计划 →</span></div>';
+
+  h += '<div class="dash-grid"><div>';
+  h += '<div class="panel"><div class="panel-head"><h3>待办与提醒</h3><span class="hint">共 ' + rem.length + ' 条 · 按紧急程度排序</span></div>';
+  if(!rem.length){
+    h += '<div class="empty">近期没有需要提醒的事项。可以把演示基准日切到 2026-10-01 或 2026-06-01，看看开庭倒计时的效果。</div>';
+  } else {
+    const list = state.showAllRem ? rem : rem.slice(0, 9);
+    for(const it of list){
+      const t = TONE[it.tone] || TONE.plain;
+      const clickFn = it.caseId != null ? 'openCase(' + it.caseId + ')' : 'go(\'plan\')';
+      h += '<div class="rem-item" onclick="' + clickFn + '">' + bdg(it.badge, it.tone) +
+           '<div class="rem-main"><div class="rem-title">' + esc(it.title) + '</div><div class="rem-sub">' + esc(it.sub) + '</div></div></div>';
+    }
+    if(rem.length > 9){
+      h += '<span class="more-link" onclick="state.showAllRem=!state.showAllRem;render()">' + (state.showAllRem ? '收起' : '展开其余 ' + (rem.length - 9) + ' 条') + '</span>';
+    }
+  }
+  h += '</div></div>';
+
+  h += '<div class="side-col">';
+  const acts = [];
+  for(const c of CASES) for(const e of c.entries) acts.push({ c, e });
+  acts.sort((a, b) => b.e.date.localeCompare(a.e.date));
+  h += '<div class="panel"><div class="panel-head"><h3>最近动态</h3><span class="hint">全部案件 · 最近 6 条</span></div>';
+  if(!acts.length) h += '<div class="empty">暂无进展记录</div>';
+  for(const a of acts.slice(0, 6)){
+    h += '<div class="rec-item" onclick="openCase(' + a.c.id + ')"><div class="rec-top"><span class="rec-date">' + esc(a.e.dateText || fmtDot(a.e.date)) + '</span><span class="rec-case">' + esc(a.c.yg) + ' 诉 ' + esc(a.c.bg) + '</span></div><div class="rec-text">' + esc(a.e.text) + '</div></div>';
+  }
+  h += '</div>';
+
+  h += '<div class="panel"><div class="panel-head"><h3>阶段分布</h3><span class="hint">按当前阶段自动归类</span></div>';
+  const counts = {};
+  for(const c of CASES) counts[c.stage] = (counts[c.stage] || 0) + 1;
+  const max = Math.max.apply(null, Object.keys(counts).map(k => counts[k]));
+  for(const s of STAGE_ORDER){
+    if(!counts[s]) continue;
+    const st = STAGE_STYLE[s] || TONE.plain;
+    h += '<div class="bar-row"><div class="bar-label">' + esc(s) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + Math.round(counts[s] / max * 100) + '%;background:' + st[1] + '"></div></div><div class="bar-num">' + counts[s] + '</div></div>';
+  }
+  h += '</div></div></div>';
+  return h;
+}
+
+function filteredCases(){
+  const q = state.q.trim().toLowerCase();
+  return CASES.filter(c => {
+    if(state.fStatus !== 'all' && c.status !== state.fStatus) return false;
+    if(state.fClient !== 'all' && (c.wf || '未填') !== state.fClient) return false;
+    if(state.fCause !== 'all' && c.ay !== state.fCause) return false;
+    if(q){
+      const hay = [c.yg, c.bg, c.ay, c.ah, c.jg, c.ls, c.gx, c.bd, c.bz, c.pj, c.wf, c.entries.map(e => e.text).join(' ')].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function ledgerRowsHTML(){
+  const list = filteredCases();
+  let h = '<div class="table-scroll"><table class="ledger"><thead><tr><th>案件 / 案由</th><th>标的</th><th>管辖</th><th style="width:112px">阶段</th><th style="width:118px">最近进展</th><th style="width:92px">状态</th></tr></thead><tbody>';
+  if(!list.length){
+    h += '<tr><td colspan="6"><div class="empty">没有符合条件的案件，换个关键词或筛选条件试试。</div></td></tr>';
+  }
+  for(const c of list){
+    const gap = c.lastDate ? diffDays(c.lastDate, state.today) : null;
+    h += '<tr class="rowlink" onclick="openCase(' + c.id + ')">';
+    h += '<td><div class="case-name">' + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div><div class="case-sub">' + esc(c.ay) + (c.wf ? ' · 委托方：' + esc(c.wf) : '') + ' · 案号：' + (c.ah ? esc(c.ah) : '未填') + '</div></td>';
+    h += '<td>' + esc(c.bd || '—') + '</td>';
+    h += '<td>' + esc(c.gx || '—') + '</td>';
+    h += '<td>' + stageBadge(c.stage) + '</td>';
+    h += '<td><div>' + (c.lastDate ? fmtDot(c.lastDate) : '<span style="color:var(--muted)">—</span>') + '</div>' + (c.lastDate ? '<div class="case-sub">' + (gap <= 0 ? '今天' : gap + ' 天前') + '</div>' : '<div class="case-sub">尚无记录</div>') + '</td>';
+    h += '<td><span class="sdot' + (c.status === '已结案' ? ' closed' : (c.status !== '在办' ? ' idle' : '')) + '"></span>' + esc(c.status) + '</td>';
+    h += '</tr>';
+  }
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function ledgerHTML(){
+  const clients = Array.from(new Set(CASES.map(c => c.wf || '未填')));
+  let h = '<div class="toolbar">';
+  h += '<input class="search" id="ledgerSearch" placeholder="搜索当事人、案由、法院、进展内容…" value="' + esc(state.q) + '" oninput="onSearch(this.value)">';
+  h += '<select class="sel" title="按状态筛选" onchange="state.fStatus=this.value;render()"><option value="all"' + (state.fStatus === 'all' ? ' selected' : '') + '>全部状态</option>';
+  for(const s of STATUSES) h += '<option value="' + esc(s) + '"' + (state.fStatus === s ? ' selected' : '') + '>' + esc(s) + '</option>';
+  h += '</select><button class="btn ghost slim" title="添加、改名或删除状态选项" onclick="openOptionAdd(\'status\')">＋ 状态</button>';
+  h += '<select class="sel" title="按委托方筛选" onchange="state.fClient=this.value;render()"><option value="all"' + (state.fClient === 'all' ? ' selected' : '') + '>全部委托方</option>';
+  for(const v of clients) h += '<option value="' + esc(v) + '"' + (state.fClient === v ? ' selected' : '') + '>委托方：' + esc(v) + '</option>';
+  h += '</select><select class="sel" title="按案由筛选" onchange="state.fCause=this.value;render()"><option value="all"' + (state.fCause === 'all' ? ' selected' : '') + '>全部案由</option>';
+  for(const v of CAUSES) h += '<option value="' + esc(v) + '"' + (state.fCause === v ? ' selected' : '') + '>' + esc(v) + '</option>';
+  h += '</select><button class="btn ghost slim" title="添加、改名或删除案由选项" onclick="openOptionAdd(\'cause\')">＋ 案由</button>';
+  h += '<span class="grow"></span><button class="btn ghost" onclick="exportCSV()">导出 CSV（Excel 可打开）</button><button class="btn" onclick="openEdit(null)">＋ 新建案件</button></div>';
+  if(state.ledgerMsg) h += '<div class="ledger-msg">' + esc(state.ledgerMsg) + '</div>';
+  h += '<div class="panel table-wrap" id="ledgerTableWrap">' + ledgerRowsHTML() + '<div class="ledger-foot"><span id="ledgerCount">共 ' + CASES.length + ' 件 · 当前显示 ' + filteredCases().length + ' 件</span><span>点任意一行查看案件详情</span></div></div>';
+  return h;
+}
+
+function onSearch(v){
+  state.q = v;
+  const wrap = document.getElementById('ledgerTableWrap');
+  if(wrap){
+    wrap.innerHTML = ledgerRowsHTML() + '<div class="ledger-foot"><span id="ledgerCount">共 ' + CASES.length + ' 件 · 当前显示 ' + filteredCases().length + ' 件</span><span>点任意一行查看案件详情</span></div>';
+  }
+}
+
+function exportCSV(){
+  const list = filteredCases();
+  const head = ['原表行号','月份','委托方','原告','被告','案由','案号','承办法官','承办律师','标的','管辖','阶段','状态','最近进展','收费','备注','判决结果'];
+  const rows = [head].concat(list.map(c => [c.row, c.m, c.wf, c.yg, c.bg, c.ay, c.ah, c.jg, c.ls, c.bd, c.gx, c.stage, c.status, c.lastDate || '', c.sf, c.bz, (c.pj || '').replace(/\n/g, ' ')]));
+  const csv = rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '案件台账_导出.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+function allEvents(){
+  const evs = [];
+  for(const c of CASES) for(const ev of (c.events || [])) evs.push(Object.assign({ caseId:c.id, title:c.title }, ev));
+  evs.sort((a, b) => a.date.localeCompare(b.date));
+  return evs;
+}
+
+function calendarHTML(){
+  const evs = allEvents();
+  const T = state.today;
+  const ym = state.calMonth;
+  const y = +ym.slice(0,4), mo = +ym.slice(5,7);
+  const firstDow = new Date(y, mo-1, 1).getDay();
+  const days = new Date(y, mo, 0).getDate();
+  let h = '<div class="cal-wrap">';
+  h += '<div class="panel"><div class="cal-head"><b>' + y + ' 年 ' + mo + ' 月</b><div class="cal-nav"><button onclick="shiftMonth(-1)" title="上个月">‹</button><button onclick="shiftMonth(1)" title="下个月">›</button></div></div>';
+  h += '<div class="cal-grid">';
+  for(const d of ['日','一','二','三','四','五','六']) h += '<div class="cal-dow">' + d + '</div>';
+  for(let i = 0; i < firstDow; i++) h += '<div class="cal-cell out"></div>';
+  for(let d = 1; d <= days; d++){
+    const ds = iso(y, mo, d);
+    const de = evs.filter(e => e.date === ds);
+    h += '<div class="cal-cell' + (ds === T ? ' today' : '') + '"><div class="cal-daynum">' + d + '</div><div class="cal-dots">';
+    for(const e of de) h += '<span class="dot ' + (e.kind === '期限' ? 'ddl' : 'hear') + '" title="' + esc(e.kind + '：' + e.title) + '"></span>';
+    h += '</div></div>';
+  }
+  h += '</div><div class="cal-legend"><span><i class="dot hear" style="display:inline-block"></i>开庭 / 质证</span><span><i class="dot ddl" style="display:inline-block"></i>期限</span><span>· 圆点为节点，详情见右侧列表</span></div>';
+  h += '<div class="hint" style="margin-top:10px">节点由进展文本自动识别（如“于……开庭”“截止……”），仅作提醒，具体时间以法院通知为准。</div></div>';
+
+  h += '<div class="panel"><div class="panel-head"><h3>全部节点</h3><span class="hint">共 ' + evs.length + ' 个</span></div>';
+  if(!evs.length) h += '<div class="empty">暂未识别到开庭或期限节点</div>';
+  let curMonth = '';
+  for(const e of evs){
+    const mKey = e.date.slice(0,7);
+    if(mKey !== curMonth){
+      curMonth = mKey;
+      h += '<div class="cal-month">' + mKey.slice(0,4) + ' 年 ' + (+mKey.slice(5,7)) + ' 月</div>';
+    }
+    const d = diffDays(T, e.date);
+    const past = d < 0;
+    const c = CASES.find(x => x.id === e.caseId);
+    let rel = d === 0 ? '今天' : (d > 0 ? '还有 ' + d + ' 天' : '已过 ' + (-d) + ' 天');
+    h += '<div class="cal-item' + (past ? ' past' : '') + '" onclick="openCase(' + e.caseId + ')">';
+    h += '<div class="cal-date"><b>' + (+e.date.slice(8,10)) + '</b><span>' + weekday(e.date) + '</span></div>';
+    h += '<div><div class="cal-line">' + bdg(e.kind, e.kind === '期限' ? 'danger' : 'warn') + '<span class="cal-title">' + esc(e.title) + '</span></div>';
+    h += '<div class="cal-sub">' + fmtDot(e.date) + ' · ' + rel + '</div>';
+    h += '<div class="cal-text">' + esc(e.text) + '</div></div></div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+function shiftMonth(n){
+  const p = state.calMonth.split('-').map(Number);
+  const d = new Date(p[0], p[1]-1+n, 1);
+  state.calMonth = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  render();
+}
+
+function detailHTML(){
+  const c = CASES.find(x => x.id === state.caseId);
+  if(!c) return '<div class="empty">案件不存在</div>';
+  const T = state.today;
+  const entriesDesc = c.entries.slice().reverse();
+  let h = '<div class="back" onclick="go(state.origin||\'ledger\')">← 返回</div>';
+  h += '<div class="d-head"><div><div class="d-title">' + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div>';
+  h += '<div class="d-meta">' + stageBadge(c.stage) + '<span class="mchip">' + esc(c.status) + '</span><span class="mchip' + (c.ah ? '' : ' muted') + '">案号：' + esc(c.ah || '未填') + '</span><span class="mchip">' + esc(c.ay) + '</span>' + (c.wf ? '<span class="mchip">委托方：' + esc(c.wf) + '</span>' : '') + (c.gx ? '<span class="mchip">' + esc(c.gx) + '</span>' : '') + '<span class="mchip muted">#' + c.id + ' · ' + (c.row === '新增' ? '原型新增' : '原表第 ' + c.row + ' 行') + '</span></div></div>';
+  h += '<div class="d-actions"><button class="btn ghost" onclick="openEdit(' + c.id + ')">编辑信息</button><button class="btn" onclick="focusEntry()">＋ 添加进展</button></div></div>';
+
+  h += '<div class="detail-grid"><div>';
+  h += '<div class="panel"><div class="panel-head"><h3>推进情况</h3><span class="hint">' + c.entries.length + ' 条 · 由原表“推荐反馈”自动拆分</span></div>';
+  h += '<div class="add-entry"><div class="add-row"><input type="date" id="entryDate" value="' + REAL_TODAY + '"><button class="btn" onclick="addEntry()">添加进展</button><span class="err" id="entryErr"></span></div><textarea id="entryText" placeholder="记一条进展，例如：2026.12.16 致电法官询问排期，法官称下月安排开庭…"></textarea></div>';
+  if(!entriesDesc.length){
+    h += '<div class="empty">还没有进展记录。可以在上方添加第一条。</div>';
+  } else {
+    entriesDesc.forEach((e, i) => {
+      h += '<div class="tl-item' + (i === 0 ? ' latest' : '') + '"><div class="tl-date">' + esc(e.dateText || fmtDot(e.date)) + (i === 0 ? '<span class="latest-tag">最新</span>' : '') + '</div><div class="tl-text">' + esc(e.text) + (e.source === 'plan' ? '<span class="src-tag">来自周计划</span>' : '') + '</div></div>';
+    });
+  }
+  h += '</div>';
+
+  const curWeek = mondayOf(state.today);
+  const planItems = PLAN.filter(p => p.caseId === c.id);
+  const sortedPlan = planItems.slice().sort((a, b) => {
+    if(a.done !== b.done) return a.done ? 1 : -1;
+    return (a.due || '9999-99-99').localeCompare(b.due || '9999-99-99');
+  });
+  const undoneCount = planItems.filter(p => !p.done).length;
+  const thisWeekN = planItems.filter(p => !p.done && p.week === curWeek).length;
+  h += '<div class="panel" style="margin-top:16px"><div class="panel-head"><h3>执行计划 / 待办</h3><span class="hint">' + (planItems.length ? (planItems.length - undoneCount) + ' / ' + planItems.length + ' 已完成' + (thisWeekN ? ' · 本周 ' + thisWeekN + ' 项' : '') : '与“每周工作计划”共用同一份事项') + '</span></div>';
+  h += '<div class="todo-add"><input id="todoInput" placeholder="下一步做什么，例如：致电法官询问开庭时间…" onkeydown="if(event.key===\'Enter\'){addTodoFromDetail()}"><select class="day-select" id="todoWeek"><option value="this">加入本周计划</option><option value="next">加入下周计划</option><option value="none">暂不排期</option></select><button class="btn ghost" onclick="addTodoFromDetail()">添加</button></div>';
+  if(!sortedPlan.length){
+    h += '<div class="empty" style="padding:16px 8px">暂无待办。在上方添加时可选“加入本周计划”，它会立刻出现在“每周工作计划”里；勾选完成时顺手写一句结果，还能自动记入左侧进展时间线。</div>';
+  } else {
+    for(const p of sortedPlan){
+      h += '<div class="todo' + (p.done ? ' done' : '') + '"><input type="checkbox"' + (p.done ? ' checked' : '') + ' onchange="togglePlanDone(\'' + p.id + '\', this.checked)"><div class="todo-body"><div class="todo-text">' + esc(p.text) + '</div><div class="todo-meta">' + planTagsHTML(p, curWeek, true) + '</div></div><button class="x" onclick="delPlan(\'' + p.id + '\')" title="删除">×</button></div>';
+    }
+  }
+  h += '</div>';
+
+  if(c.jz){
+    h += '<details class="raw"><summary>查看原表“推荐反馈”原文（核对拆分是否准确）</summary><pre>' + esc(c.jz) + '</pre></details>';
+  }
+  h += '</div>';
+
+  h += '<div class="side-col">';
+  h += '<div class="panel"><div class="panel-head"><h3>基本信息</h3><button class="btn ghost" style="padding:4px 10px;font-size:12px" onclick="openEdit(' + c.id + ')">编辑</button></div><dl class="kv">';
+  h += '<dt>案号</dt><dd>' + (c.ah ? esc(c.ah) : '<span style="color:var(--muted)">未填</span>') + '</dd>';
+  h += '<dt>原告</dt><dd>' + esc(c.yg || '—') + '</dd>';
+  h += '<dt>被告</dt><dd>' + esc(c.bg || '—') + '</dd>';
+  h += '<dt>案由</dt><dd>' + esc(c.ay || '—') + '</dd>';
+  h += '<dt>委托方</dt><dd>' + esc(c.wf || '—') + '</dd>';
+  h += '<dt>标的</dt><dd>' + esc(c.bd || '—') + '</dd>';
+  h += '<dt>管辖</dt><dd>' + esc(c.gx || '—') + '</dd>';
+  h += '<dt>收费</dt><dd>' + (c.sf !== '' && c.sf != null ? esc(String(c.sf).includes('元') ? c.sf : c.sf + ' 元') : '—') + '</dd>';
+  h += '<dt>备注</dt><dd>' + esc(c.bz || '—') + '</dd>';
+  h += '<dt>最近进展</dt><dd>' + (c.lastDate ? fmtDot(c.lastDate) + '（' + weekday(c.lastDate) + '）' : '—') + '</dd>';
+  h += '</dl></div>';
+
+  h += '<div class="panel"><div class="panel-head"><h3>办案人员与联系方式</h3><span class="hint">来自人员通讯录</span></div>';
+  h += contactRowHTML(c, 'judge', '承办法官') + contactRowHTML(c, 'lawyer', '承办律师');
+  h += '</div>';
+
+  h += '<div class="panel"><div class="panel-head"><h3>关键节点</h3><span class="hint">按文本自动识别</span></div>';
+  if(!c.events.length) h += '<div class="empty" style="padding:14px 6px">未识别到开庭或期限节点</div>';
+  for(const ev of c.events){
+    const d = diffDays(T, ev.date);
+    const rel = d === 0 ? '今天' : (d > 0 ? '还有 ' + d + ' 天' : '已过 ' + (-d) + ' 天');
+    h += '<div class="node-row"><span class="node-date">' + fmtDot(ev.date) + '</span>' + bdg(ev.kind, ev.kind === '期限' ? 'danger' : 'warn') + '<span class="node-rel">' + rel + '</span></div>';
+  }
+  h += '</div>';
+
+  if(c.pj){
+    h += '<div class="panel"><div class="panel-head"><h3>判决 / 调解结果</h3></div><div class="pj">' + esc(c.pj) + '</div></div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+function contactRowHTML(c, role, label){
+  const name = role === 'judge' ? c.jg : c.ls;
+  const p = findContact(role, name);
+  let h = '<div class="contact-row"><span class="role-tag ' + role + '">' + label + '</span><div class="contact-main">';
+  if(!name){
+    h += '<div class="contact-empty">未填写。点右上角“编辑信息”补上。</div>';
+  } else if(!p){
+    h += '<div class="contact-name">' + esc(name) + '</div><div class="contact-empty">通讯录中暂无该' + (role === 'judge' ? '法官' : '律师') + '的联系方式 · <span class="link-btn" onclick="openDirectory(\'' + role + '\')">去通讯录添加</span></div>';
+  } else {
+    h += '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div style="min-width:0"><div class="contact-name">' + esc(p.name) + '</div><div class="contact-org">' + esc(p.org || (role === 'judge' ? '单位未填' : '律所未填')) + '</div></div>';
+    h += p.phone ? '<div class="contact-phone">' + esc(p.phone) + '</div>' : '<div class="contact-phone none">电话未填</div>';
+    h += '</div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+function openPerson(role, id){
+  state.personRole = role;
+  state.personId = id;
+  go('person');
+  window.scrollTo(0, 0);
+}
+
+function personHTML(){
+  const role = state.personRole || 'judge';
+  const p = (CONTACTS[role] || []).find(x => x.id === state.personId);
+  let h = '<div class="back" onclick="go(\'directory\')">← 返回人员通讯录</div>';
+  if(!p) return h + '<div class="panel"><div class="empty">该人员不存在或已被删除</div></div>';
+  const roleLabel = role === 'judge' ? '法官' : '律师';
+  const rel = relatedCases(role, p.name);
+  h += '<div class="d-head"><div><div class="d-title">' + esc(p.name) + ' <span class="role-tag ' + role + '" style="vertical-align:3px">' + roleLabel + '</span></div>';
+  h += '<div class="d-meta"><span class="mchip">' + esc(p.org || (role === 'judge' ? '单位未填' : '律所未填')) + '</span><span class="mchip' + (p.phone ? '' : ' muted') + '">电话：' + esc(p.phone || '未填') + '</span><span class="mchip">关联案件 ' + rel.length + ' 件</span></div>';
+  if(p.note) h += '<div class="hint" style="margin-top:8px">备注：' + esc(p.note) + '</div>';
+  h += '</div><div class="d-actions"><button class="btn ghost" onclick="openPersonEdit(\'' + role + '\', \'' + p.id + '\')">编辑信息</button></div></div>';
+
+  h += '<div class="panel table-wrap">';
+  if(!rel.length){
+    h += '<div class="empty">暂时没有关联到案件。关联方式：在案件详情的“办案人员与联系方式”里把承办法官（或承办律师）填为“' + esc(p.name) + '”，或点右上角“编辑信息”修改本案人员。</div>';
+  } else {
+    h += '<div class="table-scroll"><table class="ledger" style="min-width:940px"><thead><tr><th>案件 / 案由</th><th style="width:150px">案号</th><th>标的</th><th>管辖</th><th style="width:112px">阶段</th><th style="width:112px">最近进展</th><th style="width:92px">状态</th></tr></thead><tbody>';
+    for(const c of rel){
+      const gap = c.lastDate ? diffDays(c.lastDate, state.today) : null;
+      h += '<tr class="rowlink" onclick="openCase(' + c.id + ')">';
+      h += '<td><div class="case-name">' + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div><div class="case-sub">' + esc(c.ay) + (c.wf ? ' · 委托方：' + esc(c.wf) : '') + '</div></td>';
+      h += '<td>' + (c.ah ? esc(c.ah) : '<span style="color:#9aa5b4">未填</span>') + '</td>';
+      h += '<td>' + esc(c.bd || '—') + '</td>';
+      h += '<td>' + esc(c.gx || '—') + '</td>';
+      h += '<td>' + stageBadge(c.stage) + '</td>';
+      h += '<td><div>' + (c.lastDate ? fmtDot(c.lastDate) : '<span style="color:var(--muted)">—</span>') + '</div>' + (c.lastDate ? '<div class="case-sub">' + (gap <= 0 ? '今天' : gap + ' 天前') + '</div>' : '') + '</td>';
+      h += '<td><span class="sdot' + (c.status === '已结案' ? ' closed' : (c.status !== '在办' ? ' idle' : '')) + '"></span>' + esc(c.status) + '</td>';
+      h += '</tr>';
+    }
+    h += '</tbody></table></div><div class="ledger-foot"><span>共 ' + rel.length + ' 件 · 该' + roleLabel + '关联的案件</span><span>点任意一行查看案件详情</span></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+function openDirectory(role){
+  state.dirRole = role || state.dirRole || 'judge';
+  state.dirQ = '';
+  go('directory');
+}
+
+function dirRowsHTML(){
+  const role = state.dirRole;
+  const q = state.dirQ.trim().toLowerCase();
+  const all = CONTACTS[role] || [];
+  const list = all.filter(p => !q || [p.name, p.org, p.phone, p.note].join(' ').toLowerCase().includes(q));
+  let h = '<div class="table-scroll"><table class="ledger dir"><thead><tr><th style="width:170px">姓名</th><th>单位 / 律所</th><th style="width:190px">电话</th><th style="width:176px">关联案件</th><th style="width:126px">操作</th></tr></thead><tbody>';
+  if(!list.length){
+    h += '<tr><td colspan="5"><div class="empty">' + (all.length ? '没有匹配的人员，换个关键词试试。' : '通讯录里还没有' + (role === 'judge' ? '法官' : '律师') + '，点右上角“新增”添加。') + '</div></td></tr>';
+  }
+  for(const p of list){
+    const rel = relatedCases(role, p.name);
+    h += '<tr>';
+    h += '<td><div class="case-name">' + esc(p.name) + '</div>' + (p.note ? '<div class="case-sub">' + esc(p.note) + '</div>' : '') + '</td>';
+    h += '<td>' + esc(p.org || '—') + '</td>';
+    h += '<td>' + (p.phone ? '<span class="dir-phone">' + esc(p.phone) + '</span>' : '<span style="color:var(--muted)">未填</span>') + '</td>';
+    h += '<td>' + (rel.length ? '<button class="btn ghost" style="padding:4px 10px;font-size:12px;white-space:nowrap" onclick="openPerson(\'' + role + '\', \'' + p.id + '\')">查看关联案件（' + rel.length + '）</button>' : '<span class="case-sub">暂无关联案件</span>') + '</td>';
+    h += '<td><button class="mini-btn" onclick="openPersonEdit(\'' + role + '\', \'' + p.id + '\')">编辑</button><button class="mini-btn danger" onclick="delPerson(\'' + role + '\', \'' + p.id + '\')">删除</button></td>';
+    h += '</tr>';
+  }
+  h += '</tbody></table></div>';
+  h += '<div class="ledger-foot"><span>共 ' + all.length + ' 人 · 当前显示 ' + list.length + ' 人</span><span>点“查看关联案件”进入该人员的关联案件页</span></div>';
+  return h;
+}
+
+function dirHTML(){
+  const role = state.dirRole;
+  let h = '<div class="toolbar"><div class="tabs">';
+  h += '<button class="tab' + (role === 'judge' ? ' on' : '') + '" onclick="openDirectory(\'judge\')">法官 ' + CONTACTS.judge.length + '</button>';
+  h += '<button class="tab' + (role === 'lawyer' ? ' on' : '') + '" onclick="openDirectory(\'lawyer\')">律师 ' + CONTACTS.lawyer.length + '</button>';
+  h += '</div><input class="search" id="dirSearch" placeholder="搜索姓名、单位、电话…" value="' + esc(state.dirQ) + '" oninput="onDirSearch(this.value)">';
+  h += '<button class="btn" onclick="openPersonEdit(\'' + role + '\', null)">＋ 新增' + (role === 'judge' ? '法官' : '律师') + '</button></div>';
+  h += '<div class="panel table-wrap" id="dirTableWrap">' + dirRowsHTML() + '</div>';
+  h += '<div class="footnote" style="padding-left:4px">通讯录按姓名自动关联到案件的“承办法官 / 承办律师”：在这里改一次电话，所有关联案件页同步显示。法官姓名目前是从进展文本里摘出来的（如“高法官”为原文简称），建议核对后补全。</div>';
+  return h;
+}
+
+function onDirSearch(v){
+  state.dirQ = v;
+  const wrap = document.getElementById('dirTableWrap');
+  if(wrap) wrap.innerHTML = dirRowsHTML();
+}
+
+function openPersonEdit(role, id){
+  const p = id ? (CONTACTS[role] || []).find(x => x.id === id) : null;
+  const isNew = !p;
+  const v = p || { name:'', org:'', phone:'', note:'' };
+  const roleLabel = role === 'judge' ? '法官' : '律师';
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(580px,100%)">';
+  h += '<h3>' + (isNew ? '新增' + roleLabel : '编辑' + roleLabel) + '</h3><div class="form">';
+  h += '<div class="field"><label>姓名 *</label><input id="p_name" value="' + esc(v.name) + '" placeholder="' + (role === 'judge' ? '如：张法官' : '如：刘律师') + '"></div>';
+  h += '<div class="field"><label>电话</label><input id="p_phone" value="' + esc(v.phone) + '" placeholder="手机或办公电话"></div>';
+  h += '<div class="field span2"><label>' + (role === 'judge' ? '单位 / 法庭' : '律所 / 单位') + '</label><input id="p_org" value="' + esc(v.org) + '" placeholder="' + (role === 'judge' ? '如：杨陵区人民法院' : '如：陕西 XX 律师事务所') + '"></div>';
+  h += '<div class="field span2"><label>备注</label><input id="p_note" value="' + esc(v.note) + '" placeholder="如：负责 XX 类型案件 / 合作方式 / 来源"></div>';
+  h += '</div><div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="savePerson(\'' + role + '\', ' + (isNew ? 'null' : "'" + p.id + "'") + ')">保存</button></div></div></div>';
+  document.getElementById('modalRoot').innerHTML = h;
+  const el = document.getElementById('p_name');
+  if(el) el.focus();
+}
+
+function savePerson(role, id){
+  const g = x => { const el = document.getElementById('p_' + x); return el ? el.value.trim() : ''; };
+  const name = g('name');
+  const err = document.getElementById('m_err');
+  if(!name){
+    if(err) err.textContent = '姓名不能为空';
+    return;
+  }
+  const vals = { name, phone:g('phone'), org:g('org'), note:g('note') };
+  const list = CONTACTS[role] || [];
+  if(id == null){
+    if(list.some(x => x.name === name)){
+      if(err) err.textContent = '通讯录里已有同名人员，请用不同写法区分（如：张法官（杨陵））';
+      return;
+    }
+    list.push(Object.assign({ id: role + Date.now() + Math.floor(Math.random() * 1000) }, vals));
+  } else {
+    const p = list.find(x => x.id === id);
+    if(!p) return;
+    if(p.name !== name){
+      if(list.some(x => x.name === name && x.id !== id)){
+        if(err) err.textContent = '通讯录里已有同名人员，请换一个姓名';
+        return;
+      }
+      for(const c of CASES){
+        if(role === 'judge' && c.jg === p.name) c.jg = name;
+        if(role === 'lawyer' && c.ls === p.name) c.ls = name;
+      }
+    }
+    Object.assign(p, vals);
+  }
+  state.dirRole = role;
+  closeModal();
+  render();
+}
+
+function delPerson(role, id){
+  const list = CONTACTS[role] || [];
+  const p = list.find(x => x.id === id);
+  if(!p) return;
+  const rel = relatedCases(role, p.name);
+  const msg = '删除' + (role === 'judge' ? '法官' : '律师') + '“' + p.name + '”？' + (rel.length ? '\n有 ' + rel.length + ' 件案件关联了 TA，删除后这些案件的详情页将不再显示其联系方式（案件里的姓名会保留）。' : '');
+  if(!confirm(msg)) return;
+  CONTACTS[role] = list.filter(x => x.id !== id);
+  render();
+}
+
+function go(view){
+  state.view = view;
+  if(view !== 'detail') state.origin = view;
+  if(view !== 'ledger') state.ledgerMsg = '';
+  if(view === 'calendar' && !state.calMonth) state.calMonth = state.today.slice(0,7);
+  if(view === 'dashboard') state.showAllRem = false;
+  if(view === 'plan' && !state.planWeek) state.planWeek = mondayOf(state.today);
+  render();
+  window.scrollTo(0, 0);
+}
+
+function openCase(id){
+  if(state.view !== 'detail') state.origin = state.view;
+  state.ledgerMsg = '';
+  state.caseId = id;
+  state.view = 'detail';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function changeDate(v){
+  state.today = v;
+  if(state.view === 'calendar') state.calMonth = v.slice(0,7);
+  render();
+}
+
+function addEntry(){
+  const c = CASES.find(x => x.id === state.caseId);
+  const ta = document.getElementById('entryText');
+  const dt = document.getElementById('entryDate');
+  const err = document.getElementById('entryErr');
+  if(!ta) return;
+  const text = ta.value.trim();
+  if(!text){
+    if(err) err.textContent = '请先写进展内容';
+    ta.focus();
+    return;
+  }
+  if(err) err.textContent = '';
+  const date = (dt && dt.value) ? dt.value : REAL_TODAY;
+  insertEntryByDate(c, { date, dateText: fmtDot(date), text: text.replace(/\s+/g, ' ') });
+  recalc(c);
+  render();
+}
+
+function focusEntry(){
+  const ta = document.getElementById('entryText');
+  if(ta){ ta.scrollIntoView({ block:'center', behavior:'smooth' }); ta.focus(); }
+}
+
+// ===== 每周工作计划：函数 =====
+function findPlan(id){ return PLAN.find(x => x.id === id); }
+function caseOfPlan(p){ return p.caseId != null ? CASES.find(x => x.id === p.caseId) : null; }
+
+function planTagsHTML(p, curWeek, inDetail){
+  let tags = '';
+  if(p.week){
+    if(p.week === curWeek) tags += '<span class="tag week">本周计划</span>';
+    else if(p.week === addDaysStr(curWeek, 7)) tags += '<span class="tag week">下周计划</span>';
+    else tags += '<span class="tag week">' + fmtMD(p.week) + ' 周</span>';
+  } else if(inDetail){
+    tags += '<span class="tag">未排入周计划</span>';
+    if(!p.done) tags += '<button class="tag" onclick="schedulePlanNow(\'' + p.id + '\')">加入本周计划</button>';
+  }
+  if(p.due){
+    if(!p.done && p.due < state.today) tags += '<span class="tag over">计划 ' + fmtDot(p.due) + ' · 已逾期 ' + diffDays(p.due, state.today) + ' 天</span>';
+    else tags += '<span class="tag">计划 ' + fmtDot(p.due) + '</span>';
+  }
+  if(p.done) tags += '<span class="tag ok">完成于 ' + fmtDot(p.doneAt || state.today) + '</span>' + (p.synced ? '<span class="tag src">已记入进展</span>' : '');
+  if(p.carry) tags += '<span class="tag">顺延 ' + p.carry + ' 次</span>';
+  return tags;
+}
+
+function addTodoFromDetail(){
+  const inp = document.getElementById('todoInput');
+  const sel = document.getElementById('todoWeek');
+  if(!inp) return;
+  const text = inp.value.trim();
+  if(!text){ inp.focus(); return; }
+  const curWeek = mondayOf(state.today);
+  const mode = sel ? sel.value : 'this';
+  const week = mode === 'this' ? curWeek : (mode === 'next' ? addDaysStr(curWeek, 7) : '');
+  PLAN.push({ id:newPlanId(), caseId: state.caseId, text, week, due:'', done:false, doneAt:null, synced:false, result:'', carry:0 });
+  render();
+}
+
+function onPlanText(id, val){
+  const p = findPlan(id);
+  if(!p) return;
+  const t = val.trim();
+  if(!t){ render(); return; }
+  p.text = t;
+}
+
+function onPlanDue(id, val){
+  const p = findPlan(id);
+  if(!p) return;
+  p.due = val || '';
+  if(p.due && !p.week) p.week = mondayOf(p.due);
+  render();
+}
+
+function schedulePlanNow(id){
+  const p = findPlan(id);
+  if(!p) return;
+  p.week = mondayOf(state.today);
+  render();
+}
+
+function togglePlanDone(id, checked){
+  const p = findPlan(id);
+  if(!p) return;
+  if(checked){
+    if(p.caseId != null && caseOfPlan(p)){
+      openCompleteModal(id);
+    } else {
+      p.done = true;
+      p.doneAt = state.today;
+      if(!p.result) p.result = p.text;
+      render();
+    }
+  } else {
+    p.done = false;
+    p.doneAt = null;
+    render();
+  }
+}
+
+function openCompleteModal(id){
+  const p = findPlan(id);
+  if(!p) return;
+  const c = caseOfPlan(p);
+  if(!c){ togglePlanDone(id, true); return; }
+  let h = '<div class="overlay" onclick="if(event.target===this){closeModal();render()}"><div class="modal" style="width:min(600px,100%)">';
+  h += '<h3>完成计划事项</h3>';
+  h += '<div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(c.yg + ' 诉 ' + c.bg) + ' · 完成日 ' + fmtDot(state.today) + '</div>';
+  h += '<div class="field"><label>完成结果（默认把事项内容写入案件进展，可改成实际结果）</label><textarea id="c_result" style="min-height:86px">' + esc(p.text) + '</textarea></div>';
+  h += '<label class="chk-line"><input type="checkbox" id="c_sync"' + (p.synced ? '' : ' checked') + '><span>同时记入案件进展时间线' + (p.synced ? '（该事项此前已记入过一次，勾选会再记一条）' : '（会带上“来自周计划”标记，并刷新最近进展与阶段）') + '</span></label>';
+  h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal();render()">取消</button><button class="btn" onclick="confirmComplete(\'' + p.id + '\')">确认完成</button></div></div></div>';
+  document.getElementById('modalRoot').innerHTML = h;
+  const el = document.getElementById('c_result');
+  if(el) el.focus();
+}
+
+function confirmComplete(id){
+  const p = findPlan(id);
+  if(!p) return;
+  const c = caseOfPlan(p);
+  const ta = document.getElementById('c_result');
+  const syncEl = document.getElementById('c_sync');
+  const err = document.getElementById('m_err');
+  const result = ta ? ta.value.trim() : p.text;
+  const sync = !!(c && syncEl && syncEl.checked);
+  if(sync && !result){
+    if(err) err.textContent = '要记入案件进展，请先写完成结果；或取消勾选“同时记入案件进展”';
+    return;
+  }
+  p.done = true;
+  p.doneAt = state.today;
+  if(result) p.result = result;
+  if(sync && c){
+    const entry = { date:p.doneAt, dateText: fmtDot(p.doneAt), text: result.replace(/\s+/g, ' '), source:'plan', planId:p.id };
+    insertEntryByDate(c, entry);
+    recalc(c);
+    p.synced = true;
+  }
+  closeModal();
+  render();
+}
+
+function delPlan(id){
+  const i = PLAN.findIndex(x => x.id === id);
+  if(i > -1){ PLAN.splice(i, 1); render(); }
+}
+
+function shiftPlanWeek(n){
+  state.planWeek = addDaysStr(state.planWeek, n * 7);
+  state.planMsg = '';
+  render();
+}
+function gotoThisWeek(){
+  state.planWeek = mondayOf(state.today);
+  state.planMsg = '';
+  render();
+}
+function carryOverPlan(){
+  const items = PLAN.filter(p => p.week === state.planWeek && !p.done);
+  if(!items.length){
+    state.planMsg = '这一周没有未完成的计划事项，不需要顺延。';
+    render();
+    return;
+  }
+  for(const p of items){
+    p.week = addDaysStr(p.week, 7);
+    if(p.due) p.due = addDaysStr(p.due, 7);
+    p.carry = (p.carry || 0) + 1;
+  }
+  const nw = addDaysStr(state.planWeek, 7);
+  state.planMsg = '已将 ' + items.length + ' 项未完成事项顺延到 ' + fmtMD(nw) + '–' + fmtMD(addDaysStr(nw, 4)) + '（同一条记录改期，不复制；点“›”到下一周可查看）。';
+  render();
+}
+
+function openPlanEdit(){
+  const week = state.planWeek;
+  const caseOpts = CASES.slice().sort((a, b) => a.id - b.id).map(c => '<option value="' + c.id + '">' + esc(c.yg + ' 诉 ' + c.bg) + '</option>').join('');
+  const dayOpts = '<option value="">本周内不指定日期</option>' + WEEKDAY_NAMES.map((nm, i) => {
+    const ds = addDaysStr(week, i);
+    return '<option value="' + ds + '">' + nm + ' · ' + fmtMD(ds) + (ds === state.today ? '（今天）' : '') + '</option>';
+  }).join('');
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(600px,100%)">';
+  h += '<h3>新增计划事项 · ' + fmtMD(week) + '–' + fmtMD(addDaysStr(week, 4)) + '</h3><div class="form">';
+  h += '<div class="field span2"><label>事项内容 *</label><textarea id="pl_text" style="min-height:64px" placeholder="例如：致电法官询问排期 / 准备执行申请材料 / 整理台账"></textarea></div>';
+  h += '<div class="field span2"><label>关联案件</label><select id="pl_case"><option value="">不关联案件（事务杂事）</option>' + caseOpts + '</select></div>';
+  h += '<div class="field span2"><label>计划日期</label><select id="pl_due">' + dayOpts + '</select></div>';
+  h += '</div><div class="hint" style="margin-top:8px">要加的案件还没录入？先到“案件台账”点“＋ 新建案件”，再在案件详情页把事项“加入本周计划”。</div>';
+  h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="savePlan()">保存</button></div></div></div>';
+  document.getElementById('modalRoot').innerHTML = h;
+  const el = document.getElementById('pl_text');
+  if(el) el.focus();
+}
+
+function savePlan(){
+  const gt = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const text = gt('pl_text').trim();
+  const err = document.getElementById('m_err');
+  if(!text){
+    if(err) err.textContent = '请填写事项内容';
+    return;
+  }
+  const cv = gt('pl_case');
+  const due = gt('pl_due') || '';
+  PLAN.push({ id:newPlanId(), caseId: cv ? +cv : null, text, week: state.planWeek, due, done:false, doneAt:null, synced:false, result:'', carry:0 });
+  closeModal();
+  render();
+}
+
+function dayOptionsForItem(p, week){
+  let opts = '<option value="">未指定日期</option>';
+  for(let i = 0; i < 5; i++){
+    const ds = addDaysStr(week, i);
+    let label = WEEKDAY_NAMES[i] + ' · ' + fmtMD(ds);
+    if(ds === state.today) label += '（今天）';
+    opts += '<option value="' + ds + '"' + (p.due === ds ? ' selected' : '') + '>' + label + '</option>';
+  }
+  if(p.due && !opts.includes('value="' + p.due + '"')) opts += '<option value="' + p.due + '" selected>' + fmtMD(p.due) + '</option>';
+  return opts;
+}
+
+function planRowHTML(p, curWeek, showDateSelect){
+  const c = caseOfPlan(p);
+  let meta = '';
+  if(p.caseId != null && c){
+    meta += '<span class="case-chip" title="' + esc(c.title) + '" onclick="openCase(' + c.id + ')">' + esc(c.yg + ' 诉 ' + c.bg) + '</span>';
+  } else {
+    meta += '<span class="tag free">事务</span>';
+  }
+  if(p.done){
+    meta += '<span class="tag ok">完成于 ' + fmtDot(p.doneAt || state.today) + '</span>' + (p.synced ? '<span class="tag src">已记入进展</span>' : '') + (p.carry ? '<span class="tag">顺延 ' + p.carry + ' 次</span>' : '');
+  } else {
+    if(p.due && p.due < state.today) meta += '<span class="tag over">逾期 ' + diffDays(p.due, state.today) + ' 天</span>';
+    if(p.carry) meta += '<span class="tag">顺延 ' + p.carry + ' 次</span>';
+  }
+  let h = '<div class="plan-row' + (p.done ? ' done' : '') + '">';
+  h += '<input type="checkbox"' + (p.done ? ' checked' : '') + ' onchange="togglePlanDone(\'' + p.id + '\', this.checked)">';
+  h += '<div class="plan-main"><input class="plan-input" value="' + esc(p.text) + '" onchange="onPlanText(\'' + p.id + '\', this.value)" onkeydown="if(event.key===\'Enter\'){this.blur()}" title="点这里直接改文字，回车或点空白处生效">';
+  h += '<div class="plan-meta">' + meta + '</div></div>';
+  if(!p.done && showDateSelect !== false){
+    h += '<div class="plan-side"><select class="day-select" onchange="onPlanDue(\'' + p.id + '\', this.value)" title="改到本周哪一天">' + dayOptionsForItem(p, p.week || state.planWeek) + '</select></div>';
+  }
+  h += '<button class="x" onclick="delPlan(\'' + p.id + '\')" title="删除">×</button></div>';
+  return h;
+}
+
+function planHTML(){
+  const week = state.planWeek;
+  const curWeek = mondayOf(state.today);
+  const items = PLAN.filter(p => p.week === week);
+  const doneItems = items.filter(p => p.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const undone = items.filter(p => !p.done);
+  const overdue = undone.filter(p => p.due && p.due < state.today).sort((a, b) => a.due.localeCompare(b.due));
+  const overdueIds = new Set(overdue.map(p => p.id));
+  const undated = undone.filter(p => !p.due).sort((a, b) => (a.caseId || 9999) - (b.caseId || 9999));
+  let h = '<div class="toolbar plan-toolbar">';
+  h += '<div class="week-nav"><button class="wk-btn" onclick="shiftPlanWeek(-1)" title="上一周">‹</button><span class="wk-label">' + week.replace(/-/g, '.') + ' – ' + fmtMD(addDaysStr(week, 4)) + (week === curWeek ? '<em class="wk-tag">本周</em>' : '') + '</span><button class="wk-btn" onclick="shiftPlanWeek(1)" title="下一周">›</button>';
+  if(week !== curWeek) h += '<button class="btn ghost" style="height:28px;padding:0 10px;font-size:12px;margin-left:4px" onclick="gotoThisWeek()">回到本周</button>';
+  h += '</div><span class="grow"></span>';
+  h += '<button class="btn ghost" onclick="carryOverPlan()">未完成顺延到下周</button>';
+  h += '<button class="btn" onclick="openPlanEdit()">＋ 新增计划事项</button></div>';
+
+  h += '<div class="plan-exportbar"><label>填报人 <input id="reporterInput" value="' + esc(state.reporter) + '" onchange="state.reporter=this.value.trim()||\'徐晗龙五\'"></label><span class="hint">导出按当前查看的这一周（' + week.replace(/-/g, '.') + ' – ' + fmtMD(addDaysStr(week, 4)) + '）生成</span><span class="grow"></span><button class="btn ghost" onclick="exportWeekPlanDocx()">导出周计划表（DOCX）</button><button class="btn ghost" onclick="exportWeekSummaryDocx()">生成本周汇总（DOCX）</button></div>';
+
+  h += '<div class="panel"><div class="plan-kpis">';
+  h += '<div class="pki"><b>' + items.length + '</b><span>' + (week === curWeek ? '本周计划' : '当周计划') + '</span></div>';
+  h += '<div class="pki"><b>' + doneItems.length + '</b><span>已完成</span></div>';
+  h += '<div class="pki"><b>' + undone.length + '</b><span>待办</span></div>';
+  h += '<div class="pki' + (overdue.length ? ' danger' : '') + '"><b>' + overdue.length + '</b><span>逾期</span></div>';
+  h += '</div>';
+  if(state.planMsg) h += '<div class="plan-msg">' + esc(state.planMsg) + '</div>';
+
+  if(!items.length){
+    h += '<div class="empty">这一周还没有计划事项。点右上角“＋ 新增计划事项”，或者到案件详情页把待办“加入本周计划”。</div>';
+  } else {
+    if(overdue.length){
+      h += '<div class="plan-group overdue"><div class="plan-group-head">已逾期 <span class="cnt">' + overdue.length + ' 项 · 可改到别的日子，或点上方“未完成顺延到下周”</span></div>';
+      for(const p of overdue) h += planRowHTML(p, curWeek);
+      h += '</div>';
+    }
+    if(undone.length){
+      for(let i = 0; i < 5; i++){
+        const ds = addDaysStr(week, i);
+        const list = undone.filter(p => p.due === ds && !overdueIds.has(p.id));
+        h += '<div class="plan-group"><div class="plan-group-head">' + WEEKDAY_NAMES[i] + ' · ' + fmtMD(ds) + (ds === state.today ? '<em class="today-tag">今天</em>' : '') + '<span class="cnt">' + (list.length ? list.length + ' 项' : '') + '</span></div>';
+        if(list.length){ for(const p of list) h += planRowHTML(p, curWeek); }
+        else h += '<div class="empty-day">— 暂无安排</div>';
+        h += '</div>';
+      }
+      if(undated.length){
+        h += '<div class="plan-group"><div class="plan-group-head">未指定日期 <span class="cnt">' + undated.length + ' 项 · 本周内做，哪天都行</span></div>';
+        for(const p of undated) h += planRowHTML(p, curWeek);
+        h += '</div>';
+      }
+    }
+    if(doneItems.length){
+      h += '<div class="plan-group doned"><div class="plan-group-head">已完成 <span class="cnt">' + doneItems.length + ' 项</span></div>';
+      for(const p of doneItems) h += planRowHTML(p, curWeek, false);
+      h += '</div>';
+    }
+  }
+  h += '</div>';
+  h += '<div class="plan-hint">说明：勾选完成会弹一条“完成结果”，默认同时写入案件进展时间线——案件的最近进展、阶段（未手动锁定的话）与工作台提醒会一起更新。一周按周一至周五算；计划事项与案件详情里的“执行计划/待办”是同一份数据，改哪边都一样。不关联案件的“事务”只出现在这里，不参与案件统计。</div>';
+  return h;
+}
+
+let optionEditing = null;
+function optionListOf(kind){ return kind === 'status' ? STATUSES : CAUSES; }
+function optionLabel(kind){ return kind === 'status' ? '状态' : '案由'; }
+function optionUsed(kind, name){
+  return kind === 'status' ? CASES.filter(c => c.status === name).length : CASES.filter(c => c.ay === name).length;
+}
+
+function openOptionAdd(kind){
+  state.ledgerMsg = '';
+  optionEditing = null;
+  renderOptionModal(kind);
+}
+
+function renderOptionModal(kind){
+  const isStatus = kind === 'status';
+  const label = optionLabel(kind);
+  const list = optionListOf(kind);
+  const placeholder = isStatus ? '输入新状态，如：中止审理 / 已归档 / 等待执行' : '输入新案由，如：追偿权纠纷 / 保证合同纠纷';
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(560px,100%)">';
+  h += '<h3>' + label + '选项</h3>';
+  h += '<div class="opt-add"><input id="opt_name" placeholder="' + placeholder + '" onkeydown="if(event.key===\'Enter\'){saveOption(\'' + kind + '\')}"><button class="btn" onclick="saveOption(\'' + kind + '\')">添加</button></div>';
+  h += '<div style="min-height:16px"><span class="modal-err" id="m_err"></span></div>';
+  h += '<div class="opt-hint">' + (isStatus
+    ? '“在办”“已结案”是系统内置状态，不能改名或删除；自定义状态改名后，使用它的案件会一起更新；还有案件在用的状态不能删除。'
+    : '改名会同步到正在用这个案由的案件；还有案件在用的案由不能删除，可先改名，或到案件里改掉案由。') + '</div>';
+  h += '<div class="opt-list-head">已有' + label + ' <span class="hint">共 ' + list.length + ' 个 · 用右侧“改名 / 删除”维护</span></div><div class="opt-list">';
+  list.forEach((name, idx) => {
+    const locked = isStatus && (name === '在办' || name === '已结案');
+    const used = optionUsed(kind, name);
+    if(optionEditing && optionEditing.kind === kind && optionEditing.idx === idx){
+      h += '<div class="opt-row editing"><input class="opt-input" id="opt_edit" value="' + esc(name) + '" onkeydown="if(event.key===\'Enter\'){saveRenameOption(\'' + kind + '\', ' + idx + ')};if(event.key===\'Escape\'){cancelRenameOption(\'' + kind + '\')}"><button class="mini-btn" onclick="saveRenameOption(\'' + kind + '\', ' + idx + ')">保存</button><button class="mini-btn" onclick="cancelRenameOption(\'' + kind + '\')">取消</button></div>';
+    } else {
+      h += '<div class="opt-row"><span class="opt-name">' + esc(name) + '</span><span class="opt-meta">' + (locked ? '系统内置' : (used ? used + ' 件案件在用' : '暂未使用')) + '</span><span class="opt-ops">';
+      if(!locked) h += '<button class="mini-btn" onclick="startRenameOption(\'' + kind + '\', ' + idx + ')">改名</button><button class="mini-btn danger" onclick="deleteOption(\'' + kind + '\', ' + idx + ')">删除</button>';
+      h += '</span></div>';
+    }
+  });
+  h += '</div><div class="opt-err" id="opt_err"></div>';
+  h += '<div class="modal-actions"><button class="btn ghost" onclick="closeModal()">关闭</button></div></div></div>';
+  document.getElementById('modalRoot').innerHTML = h;
+  const focusEl = document.getElementById(optionEditing ? 'opt_edit' : 'opt_name');
+  if(focusEl){ focusEl.focus(); if(focusEl.select) focusEl.select(); }
+}
+
+function saveOption(kind){
+  const el = document.getElementById('opt_name');
+  const err = document.getElementById('m_err');
+  const name = el ? el.value.trim() : '';
+  if(!name){
+    if(err) err.textContent = '名称不能为空';
+    return;
+  }
+  const list = optionListOf(kind);
+  if(list.indexOf(name) > -1){
+    if(err) err.textContent = '“' + name + '”已经在列表里了';
+    return;
+  }
+  list.push(name);
+  if(kind === 'cause') list.sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+  state.ledgerMsg = (kind === 'status' ? '已添加状态“' : '已添加案由“') + name + '”';
+  optionEditing = null;
+  closeModal();
+  render();
+}
+
+function startRenameOption(kind, idx){
+  const list = optionListOf(kind);
+  if(list[idx] == null) return;
+  optionEditing = { kind: kind, idx: idx };
+  renderOptionModal(kind);
+}
+
+function cancelRenameOption(kind){
+  optionEditing = null;
+  renderOptionModal(kind);
+}
+
+function saveRenameOption(kind, idx){
+  const list = optionListOf(kind);
+  const oldName = list[idx];
+  const el = document.getElementById('opt_edit');
+  const err = document.getElementById('opt_err');
+  if(oldName == null || !el) return;
+  if(kind === 'status' && (oldName === '在办' || oldName === '已结案')){
+    if(err) err.textContent = '“在办”“已结案”是系统内置状态，不能改名';
+    return;
+  }
+  const newName = el.value.trim();
+  if(!newName){
+    if(err) err.textContent = '名称不能为空';
+    return;
+  }
+  if(newName === oldName){
+    cancelRenameOption(kind);
+    return;
+  }
+  if(list.indexOf(newName) > -1){
+    if(err) err.textContent = '“' + newName + '”已经存在，换一个名称';
+    return;
+  }
+  list[idx] = newName;
+  let affected = 0;
+  if(kind === 'status'){
+    for(const c of CASES){ if(c.status === oldName){ c.status = newName; affected++; } }
+    if(state.fStatus === oldName) state.fStatus = newName;
+  } else {
+    for(const c of CASES){ if(c.ay === oldName){ c.ay = newName; affected++; } }
+    if(state.fCause === oldName) state.fCause = newName;
+    list.sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+  }
+  state.ledgerMsg = '已将' + optionLabel(kind) + '“' + oldName + '”改名为“' + newName + '”' + (affected ? '，' + affected + ' 件案件同步更新' : '');
+  optionEditing = null;
+  closeModal();
+  render();
+}
+
+function deleteOption(kind, idx){
+  const list = optionListOf(kind);
+  const name = list[idx];
+  const err = document.getElementById('opt_err');
+  if(name == null) return;
+  const label = optionLabel(kind);
+  if(kind === 'status' && (name === '在办' || name === '已结案')){
+    if(err) err.textContent = '“在办”“已结案”是系统内置状态，不能删除';
+    return;
+  }
+  const used = optionUsed(kind, name);
+  if(used > 0){
+    if(err) err.textContent = '还有 ' + used + ' 件案件在用“' + name + '”，请先到案件里把这些案件的' + label + '改掉' + (kind === 'cause' ? '，或直接改名（相关案件会一起更新）' : '') + '，再来删除。';
+    return;
+  }
+  if(!confirm('删除' + label + '选项“' + name + '”？只影响选项列表，不会改动任何案件。')) return;
+  list.splice(idx, 1);
+  if(kind === 'status' && state.fStatus === name) state.fStatus = 'all';
+  if(kind === 'cause' && state.fCause === name) state.fCause = 'all';
+  state.ledgerMsg = '已删除' + label + '“' + name + '”';
+  optionEditing = null;
+  closeModal();
+  render();
+}
+
+// ===== 导出 DOCX：纯前端生成（不联网、不上传） =====
+function xesc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[m]));
+}
+let _crcTable = null;
+function crc32(u8){
+  if(!_crcTable){
+    _crcTable = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){
+      let c = n;
+      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      _crcTable[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for(let i = 0; i < u8.length; i++) crc = _crcTable[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function strU8(s){ return new TextEncoder().encode(s); }
+function makeZip(files){
+  const dosDate = ((2026 - 1980) << 9) | (12 << 5) | 16;
+  const localParts = [], centralParts = [];
+  let offset = 0;
+  for(const f of files){
+    const data = f.data, crc = crc32(data), name = strU8(f.name);
+    const lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true); lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    localParts.push(lh, data);
+    const cd = new Uint8Array(46 + name.length), cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint32(42, offset, true);
+    cd.set(name, 46);
+    centralParts.push(cd);
+    offset += lh.length + data.length;
+  }
+  let cdSize = 0;
+  for(const c of centralParts) cdSize += c.length;
+  const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, centralParts.length, true); ev.setUint16(10, centralParts.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  return new Blob(localParts.concat(centralParts, [eocd]), { type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+function docxRun(text, o){
+  o = o || {};
+  const sz = o.sz || 22;
+  let rpr = '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="微软雅黑" w:cs="Calibri"/>';
+  if(o.b) rpr += '<w:b/><w:bCs/>';
+  if(o.color) rpr += '<w:color w:val="' + o.color + '"/>';
+  rpr += '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>';
+  if(o.u) rpr += '<w:u w:val="single"/>';
+  rpr += '</w:rPr>';
+  return '<w:r>' + rpr + '<w:t xml:space="preserve">' + xesc(text) + '</w:t></w:r>';
+}
+function docxP(content, o){
+  o = o || {};
+  let pPr = '';
+  if(o.keepNext) pPr += '<w:keepNext/>';
+  if(o.before != null || o.after != null || o.line != null){
+    pPr += '<w:spacing' + (o.before != null ? ' w:before="' + o.before + '"' : '') + (o.after != null ? ' w:after="' + o.after + '"' : '') + (o.line != null ? ' w:line="' + o.line + '" w:lineRule="' + (o.lineRule || 'auto') + '"' : '') + '/>';
+  }
+  if(o.ind != null) pPr += '<w:ind w:left="' + o.ind + '"/>';
+  if(o.jc) pPr += '<w:jc w:val="' + o.jc + '"/>';
+  return '<w:p>' + (pPr ? '<w:pPr>' + pPr + '</w:pPr>' : '') + (content || '') + '</w:p>';
+}
+function docxPackage(bodyXml, sectXml){
+  const WNS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const WRNS = WNS + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ' + WRNS + '><w:body>' + bodyXml + sectXml + '</w:body></w:document>';
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles ' + WNS + '>'
+    + '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="微软雅黑" w:cs="Calibri"/><w:color w:val="222222"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>'
+    + '<w:pPrDefault><w:pPr><w:spacing w:after="200" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
+    + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
+    + '<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:color w:val="777777"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>'
+    + '</w:styles>';
+  const fRpr = '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="微软雅黑" w:cs="Calibri"/><w:color w:val="777777"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>';
+  const footerXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ' + WRNS + '><w:p><w:pPr><w:pStyle w:val="Footer"/><w:jc w:val="center"/></w:pPr>'
+    + '<w:r>' + fRpr + '<w:t xml:space="preserve">第 </w:t></w:r>'
+    + '<w:r>' + fRpr + '<w:fldChar w:fldCharType="begin"/></w:r>'
+    + '<w:r>' + fRpr + '<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
+    + '<w:r>' + fRpr + '<w:fldChar w:fldCharType="separate"/></w:r>'
+    + '<w:r>' + fRpr + '<w:t>1</w:t></w:r>'
+    + '<w:r>' + fRpr + '<w:fldChar w:fldCharType="end"/></w:r>'
+    + '<w:r>' + fRpr + '<w:t xml:space="preserve"> 页</w:t></w:r></w:p></w:ftr>';
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+    + '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+    + '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>';
+  return makeZip([
+    { name:'[Content_Types].xml', data:strU8(contentTypes) },
+    { name:'_rels/.rels', data:strU8(rels) },
+    { name:'word/document.xml', data:strU8(documentXml) },
+    { name:'word/styles.xml', data:strU8(stylesXml) },
+    { name:'word/_rels/document.xml.rels', data:strU8(docRels) },
+    { name:'word/footer1.xml', data:strU8(footerXml) }
+  ]);
+}
+function planSortCmp(a, b){
+  return (a.due || '9999-99-99').localeCompare(b.due || '9999-99-99') || String(a.id).localeCompare(String(b.id));
+}
+function shortCaseName(c){
+  if(!c) return '';
+  return (c.yg || '') + '案';
+}
+function vlen(s){
+  let n = 0;
+  for(const ch of String(s)) n += ch.charCodeAt(0) > 255 ? 2 : 1;
+  return n;
+}
+function underlineFill(text, totalUnits){
+  return text + ' '.repeat(Math.max(0, (totalUnits || 110) - vlen(text)));
+}
+const PLAN_TBL_BORDERS = ['top','left','bottom','right','insideH','insideV'].map(s => '<w:' + s + ' w:val="single" w:sz="8" w:space="0" w:color="8FA394"/>').join('');
+const SUMMARY_TBL_BORDERS = ['top','left','bottom','right','insideH','insideV'].map(s => '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="808080"/>').join('');
+
+function planTableCell(lines, w, fill, isHeader){
+  let tc = '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + fill + '"/><w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (isHeader ? 'center' : 'top') + '"/></w:tcPr>';
+  const arr = (lines && lines.length) ? lines : [''];
+  for(const ln of arr){
+    const content = ln === '' ? '' : (isHeader ? docxRun(ln, { b:true, sz:24, color:'FFFFFF' }) : docxRun(ln, { sz:22, color:'222222' }));
+    tc += docxP(content, { jc: isHeader ? 'center' : null, before:0, after:0, line:240 });
+  }
+  return tc + '</w:tc>';
+}
+function weekPlanListXml(items, kind){
+  const total = Math.max(15, items.length);
+  let s = '';
+  for(let i = 0; i < total; i++){
+    let content;
+    if(i < items.length){
+      const p = items[i];
+      let txt = p.text;
+      if(kind === 'main'){
+        const c = caseOfPlan(p);
+        if(c) txt += '（' + shortCaseName(c) + '）';
+      }
+      content = underlineFill(txt, 110);
+    } else {
+      content = ' '.repeat(110);
+    }
+    s += docxP(docxRun((i + 1) + '．', { sz:28 }) + docxRun(content, { sz:28, u:true }), { before:20, after:20, line:276, ind:461 });
+  }
+  return s;
+}
+function buildWeekPlanDocx(week){
+  const reporter = state.reporter || '徐晗龙五';
+  const dt = state.today.split('-').map(Number);
+  const all = PLAN.filter(p => p.week === week).sort(planSortCmp);
+  const main = all.filter(p => p.caseId != null);
+  const other = all.filter(p => p.caseId == null);
+  const C = '4E6B57';
+  let b = '';
+  b += docxP(docxRun('周工作计划表', { b:true, sz:36, color:C }), { jc:'center', after:120, line:276 });
+  let r = docxRun('周次／日期范围：', { sz:28 });
+  r += docxRun('  ' + fmtDot(week) + '——' + fmtDot(addDaysStr(week, 4)) + '  ', { sz:28, u:true });
+  r += docxRun('    填报人：', { sz:28 });
+  r += docxRun(reporter + ' '.repeat(Math.max(8, 34 - vlen(reporter))), { sz:28, u:true });
+  b += docxP(r, { after:40, line:276 });
+  r = docxRun('填报日期：', { sz:28 });
+  r += docxRun('   ' + dt[0] + '  ', { sz:28, u:true }) + docxRun('年', { sz:28 });
+  r += docxRun('  ' + dt[1] + '  ', { sz:28, u:true }) + docxRun('月', { sz:28 });
+  r += docxRun('  ' + dt[2] + '  ', { sz:28, u:true }) + docxRun('日', { sz:28 });
+  b += docxP(r, { after:40, line:276 });
+  b += docxP(docxRun('一、本周工作计划', { b:true, sz:28, color:C }), { before:280, after:160, line:276 });
+  b += docxP(docxRun('（一）主要工作', { b:true, sz:28, color:C }), { before:200, after:100, line:276 });
+  b += weekPlanListXml(main, 'main');
+  b += docxP(docxRun('（二）其他工作', { b:true, sz:28, color:C }), { before:200, after:100, line:276 });
+  b += weekPlanListXml(other, 'other');
+  b += docxP(docxRun('二、工作推进计划', { b:true, sz:28, color:C }), { before:280, after:160, line:276, keepNext:true });
+
+  const gmap = new Map();
+  for(const p of main){
+    if(!gmap.has(p.caseId)) gmap.set(p.caseId, []);
+    gmap.get(p.caseId).push(p);
+  }
+  const rows = [];
+  gmap.forEach((its, cid) => {
+    const c = CASES.find(x => x.id === cid);
+    if(!c) return;
+    const num = its.length > 1;
+    let basic = '案由：' + (c.ay || '—');
+    if(c.bd) basic += '\n标的：' + c.bd;
+    if(c.gx) basic += '\n管辖：' + c.gx;
+    if(c.ah) basic += '\n案号：' + c.ah;
+    const planLines = its.map((p, i) => (num ? (i + 1) + '. ' : '') + p.text + (p.due ? '（计划 ' + fmtMD(p.due) + '）' : ''));
+    const doneLines = its.map((p, i) => {
+      const pre = num ? (i + 1) + '. ' : '';
+      if(p.done) return pre + '已完成（' + fmtDot(p.doneAt || state.today) + '）' + ((p.result && p.result !== p.text) ? '：' + p.result : '');
+      return pre + '未完成' + (p.due && p.due < state.today ? '（已逾期）' : '');
+    });
+    const remarks = [];
+    if(c.jg) remarks.push('法官：' + c.jg);
+    if(c.ls) remarks.push('律师：' + c.ls);
+    const carry = its.reduce((m, p) => Math.max(m, p.carry || 0), 0);
+    if(carry) remarks.push('顺延 ' + carry + ' 次');
+    rows.push([c.yg + ' 诉 ' + c.bg, basic, planLines.join('\n'), doneLines.join('\n'), remarks.join('\n')]);
+  });
+
+  const widths = [1561, 1695, 2333, 2737, 989];
+  let tbl = '<w:tbl><w:tblPr><w:tblW w:w="9315" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>' + PLAN_TBL_BORDERS + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + widths.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>';
+  tbl += '<w:tr><w:trPr><w:trHeight w:val="518" w:hRule="atLeast"/><w:tblHeader/></w:trPr>' + ['案件','基本案情','推进计划','完成情况','备注'].map((t, i) => planTableCell([t], widths[i], '5C7A62', true)).join('') + '</w:tr>';
+  let rIdx = 0;
+  for(const row of rows){
+    const h = rIdx === 0 ? 1719 : 749;
+    tbl += '<w:tr><w:trPr><w:trHeight w:val="' + h + '" w:hRule="atLeast"/></w:trPr>' + row.map((txt, i) => planTableCell(String(txt).split('\n'), widths[i], 'F1F6F0', false)).join('') + '</w:tr>';
+    rIdx++;
+  }
+  while(rIdx < 10){
+    tbl += '<w:tr><w:trPr><w:trHeight w:val="749" w:hRule="atLeast"/></w:trPr>' + widths.map((w) => planTableCell([''], w, 'F1F6F0', false)).join('') + '</w:tr>';
+    rIdx++;
+  }
+  tbl += '</w:tbl>';
+  b += tbl;
+  b += docxP('', { before:40, after:120, line:276 });
+  const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1224" w:right="1296" w:bottom="1152" w:left="1296" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>';
+  return docxPackage(b, sect);
+}
+
+function planSummaryLine(p){
+  if(p.done){
+    let s = '[已完成] ' + p.text;
+    if(p.result && p.result !== p.text) s += ' → ' + p.result;
+    s += '（' + fmtDot(p.doneAt || state.today) + '）';
+    return s;
+  }
+  let s = '[未完成] ' + p.text;
+  if(p.due) s += '（计划 ' + fmtMD(p.due) + (p.due < state.today ? '，已逾期' : '') + '）';
+  return s;
+}
+function summaryCell(text, w, fill, isHeader, center){
+  let tc = '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + fill + '"/><w:tcMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (isHeader ? 'center' : 'top') + '"/></w:tcPr>';
+  const lines = String(text == null ? '' : text).split('\n');
+  for(const ln of lines){
+    const run = ln === '' ? '' : (isHeader ? docxRun(ln, { b:true, sz:18, color:'FFFFFF' }) : docxRun(ln, { sz:18, color:'222222' }));
+    tc += docxP(run, { jc: center ? 'center' : null, before:0, after:0, line:240 });
+  }
+  return tc + '</w:tc>';
+}
+function buildWeekSummaryDocx(week){
+  const weekEndFri = addDaysStr(week, 4);
+  const progEnd = addDaysStr(week, 6);
+  const items = PLAN.filter(p => p.week === week).sort(planSortCmp);
+  const doneN = items.filter(p => p.done).length;
+  const caseOrder = [];
+  for(const p of items){ if(p.caseId != null && caseOrder.indexOf(p.caseId) < 0) caseOrder.push(p.caseId); }
+  let weekEntryN = 0;
+  for(const c of CASES){
+    const n = c.entries.filter(e => e.date >= week && e.date <= progEnd).length;
+    weekEntryN += n;
+    if(n && caseOrder.indexOf(c.id) < 0) caseOrder.push(c.id);
+  }
+  const rows = [];
+  for(const cid of caseOrder){
+    const c = CASES.find(x => x.id === cid);
+    if(!c) continue;
+    const its = items.filter(p => p.caseId === cid);
+    const es = c.entries.filter(e => e.date >= week && e.date <= progEnd).sort((a, b) => a.date.localeCompare(b.date));
+    const colCase = '原告：' + (c.yg || '—') + '；\n被告：' + (c.bg || '—') + '；\n案由：' + (c.ay || '—') + '；';
+    const bas = [];
+    if(c.ah) bas.push('案号：' + c.ah);
+    if(c.bd) bas.push('标的：' + c.bd);
+    if(c.gx) bas.push('管辖：' + c.gx);
+    bas.push('阶段：' + c.stage);
+    if(c.jg) bas.push('承办法官：' + c.jg);
+    if(c.ls) bas.push('承办律师：' + c.ls);
+    const colProg = es.length ? es.map(e => fmtMD(e.date) + '：' + e.text + (e.source === 'plan' ? '（来自周计划）' : '')).join('\n') : '本周暂无新增进展';
+    const colPlan = its.length ? its.map(planSummaryLine).join('\n') : '—';
+    rows.push([String(rows.length + 1), colCase, bas.join('；'), colProg, colPlan]);
+  }
+  for(const p of items){
+    if(p.caseId != null) continue;
+    rows.push([String(rows.length + 1), '事务：' + p.text + (p.due ? '（计划 ' + fmtMD(p.due) + '）' : ''), '不关联案件', '—', planSummaryLine(p)]);
+  }
+  if(!rows.length) rows.push(['1', '本周暂无计划与进展记录', '', '', '']);
+
+  const overdueN = items.filter(p => !p.done && p.due && p.due < state.today).length;
+  const nwWeek = addDaysStr(week, 7);
+  const nwItems = PLAN.filter(p => p.week === nwWeek);
+  const carriedN = nwItems.filter(p => (p.carry || 0) > 0).length;
+  const refEnd = addDaysStr(week, 13);
+  const nodes = [];
+  for(const c of CASES) for(const ev of (c.events || [])) if(ev.date >= week && ev.date <= refEnd) nodes.push({ c, ev });
+  nodes.sort((a, b) => a.ev.date.localeCompare(b.ev.date));
+  let nodeText = '本周及下周无开庭或期限节点';
+  if(nodes.length){
+    nodeText = nodes.slice(0, 6).map(n => fmtMD(n.ev.date) + ' ' + n.ev.kind + '·' + shortCaseName(n.c)).join('；');
+    if(nodes.length > 6) nodeText += ' 等共 ' + nodes.length + ' 个节点';
+  }
+  const active = CASES.filter(c => c.status === '在办');
+  const staleList = active.filter(c => !c.lastDate || diffDays(c.lastDate, state.today) > 30);
+  const backfill = active.filter(c => (c.events || []).some(ev => ev.kind !== '期限' && ev.date < state.today && !c.entries.some(e => e.date > ev.date)));
+  const fu = [];
+  if(staleList.length) fu.push('超 30 天未更新 ' + staleList.length + ' 件（' + staleList.slice(0, 3).map(shortCaseName).join('、') + (staleList.length > 3 ? ' 等' : '') + '）');
+  if(backfill.length) fu.push('开庭已过但未回填进展 ' + backfill.length + ' 件（' + backfill.slice(0, 3).map(shortCaseName).join('、') + (backfill.length > 3 ? ' 等' : '') + '）');
+  if(!fu.length) fu.push('暂无超期未更新或开庭未回填事项');
+  const bullets = [
+    '本周计划 ' + items.length + ' 项：已完成 ' + doneN + ' 项，未完成 ' + (items.length - doneN) + ' 项' + (overdueN ? '（其中 ' + overdueN + ' 项已逾期）' : '') + '。',
+    '下周已排计划 ' + nwItems.length + ' 项' + (carriedN ? '（含本周顺延 ' + carriedN + ' 项）' : '') + '。',
+    '节点提醒：' + nodeText + '。',
+    '需跟进：' + fu.join('；') + '。'
+  ];
+
+  const widths = [700, 3700, 3400, 4000, 3598];
+  let tbl = '<w:tbl><w:tblPr><w:tblW w:w="15398" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>' + SUMMARY_TBL_BORDERS + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + widths.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>';
+  tbl += '<w:tr><w:trPr><w:trHeight w:val="420" w:hRule="atLeast"/><w:tblHeader/></w:trPr>' + ['序号','案件 / 事项','基本信息','推进情况','执行计划'].map((t, i) => summaryCell(t, widths[i], '1F4E79', true, true)).join('') + '</w:tr>';
+  rows.forEach((row, ri) => {
+    const fill = (ri % 2 === 1) ? 'F4F8FC' : 'FFFFFF';
+    tbl += '<w:tr>' + row.map((txt, ci) => summaryCell(txt, widths[ci], fill, false, ci === 0)).join('') + '</w:tr>';
+  });
+  tbl += '</w:tbl>';
+
+  let b = '';
+  b += docxP(docxRun('案件进展汇总表', { b:true, sz:36, color:'1F4E79' }), { jc:'center', after:40, line:276 });
+  b += docxP(docxRun('汇总范围：' + fmtDot(week) + '—' + fmtDot(weekEndFri) + '（依据本周工作计划与推进记录自动生成）', { sz:20, color:'666666' }), { jc:'center', after:20, line:276 });
+  b += docxP(docxRun('本周计划 ' + items.length + ' 项（已完成 ' + doneN + ' 项）；新增进展 ' + weekEntryN + ' 条；涉及案件 ' + caseOrder.length + ' 件。', { sz:20, color:'666666' }), { jc:'center', after:160, line:276 });
+  b += docxP(docxRun('一、本周案件进展与执行计划', { b:true, sz:24, color:'1F4E79' }), { before:160, after:80, line:276, keepNext:true });
+  b += tbl;
+  b += docxP(docxRun('关键节点速览', { b:true, sz:24, color:'1F4E79' }), { before:240, after:60, line:276, keepNext:true });
+  for(const bl of bullets) b += docxP(docxRun('· ' + bl, { sz:20, color:'222222' }), { after:60, line:276, ind:360 });
+  const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="864" w:right="720" w:bottom="864" w:left="720" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>';
+  return docxPackage(b, sect);
+}
+function downloadBlob(blob, filename){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function exportWeekPlanDocx(){
+  try {
+    const blob = buildWeekPlanDocx(state.planWeek);
+    downloadBlob(blob, '周工作计划表_' + fmtDot(state.planWeek) + '-' + fmtMD(addDaysStr(state.planWeek, 4)) + '.docx');
+  } catch(e){
+    alert('导出失败：' + e.message);
+  }
+}
+function exportWeekSummaryDocx(){
+  try {
+    const blob = buildWeekSummaryDocx(state.planWeek);
+    downloadBlob(blob, '案件进展汇总表_' + fmtDot(state.planWeek) + '-' + fmtMD(addDaysStr(state.planWeek, 4)) + '.docx');
+  } catch(e){
+    alert('导出失败：' + e.message);
+  }
+}
+
+function openEdit(id){
+  const c = id ? CASES.find(x => x.id === id) : null;
+  const isNew = !c;
+  const v = c || { yg:'', bg:'', ay:'', wf:'原告', bd:'', gx:'', sf:'', bz:'', pj:'', ah:'', jg:'', ls:'', stage:'立案准备', status:'在办' };
+  const causeList = Array.from(new Set(CAUSES.concat(CASES.map(x => x.ay).filter(Boolean), v.ay ? [v.ay] : []))).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+  const judgeNames = Array.from(new Set(CONTACTS.judge.map(p => p.name).concat(CASES.map(x => x.jg).filter(Boolean))));
+  const lawyerNames = Array.from(new Set(CONTACTS.lawyer.map(p => p.name).concat(CASES.map(x => x.ls).filter(Boolean))));
+  const stageOpts = STAGE_ORDER.map(s => '<option value="' + esc(s) + '"' + (v.stage === s ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  const statusList = STATUSES.indexOf(v.status) > -1 ? STATUSES : STATUSES.concat([v.status]);
+  const statusOpts = statusList.map(s => '<option value="' + esc(s) + '"' + (v.status === s ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal">';
+  h += '<h3>' + (isNew ? '新建案件' : '编辑案件信息') + '</h3><div class="form">';
+  h += '<div class="field"><label>原告 *</label><input id="e_yg" value="' + esc(v.yg) + '"></div>';
+  h += '<div class="field"><label>被告 *</label><input id="e_bg" value="' + esc(v.bg) + '"></div>';
+  h += '<div class="field"><label>案由</label><input id="e_ay" list="causeList" value="' + esc(v.ay) + '"><datalist id="causeList">' + causeList.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>';
+  h += '<div class="field"><label>案号</label><input id="e_ah" value="' + esc(v.ah) + '" placeholder="如：（2026）陕0118民初1234号"></div>';
+  h += '<div class="field"><label>委托方</label><select id="e_wf"><option value="原告"' + (v.wf === '原告' ? ' selected' : '') + '>原告</option><option value="被告"' + (v.wf === '被告' ? ' selected' : '') + '>被告</option><option value="其他"' + (v.wf === '其他' ? ' selected' : '') + '>其他</option><option value=""' + (!v.wf ? ' selected' : '') + '>未填</option></select></div>';
+  h += '<div class="field"><label>标的</label><input id="e_bd" value="' + esc(v.bd) + '" placeholder="如：128175.7元"></div>';
+  h += '<div class="field"><label>管辖法院 / 仲裁机构</label><input id="e_gx" value="' + esc(v.gx) + '"></div>';
+  h += '<div class="field"><label>收费（元）</label><input id="e_sf" value="' + esc(v.sf) + '"></div>';
+  h += '<div class="field"><label>承办法官</label><input id="e_jg" list="judgeList" value="' + esc(v.jg) + '" placeholder="从通讯录选或直接输入"><datalist id="judgeList">' + judgeNames.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>';
+  h += '<div class="field"><label>承办律师</label><input id="e_ls" list="lawyerList" value="' + esc(v.ls) + '" placeholder="从通讯录选或直接输入"><datalist id="lawyerList">' + lawyerNames.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>';
+  h += '<div class="field"><label>当前阶段</label><select id="e_stage">' + stageOpts + '</select></div>';
+  h += '<div class="field"><label>状态</label><select id="e_status" onchange="if(this.value===\'已结案\'){document.getElementById(\'e_stage\').value=\'已结案\'}">' + statusOpts + '</select></div>';
+  h += '<div class="field span2"><label>备注</label><input id="e_bz" value="' + esc(v.bz) + '" placeholder="如：已结案"></div>';
+  h += '<div class="field span2"><label>判决 / 调解结果</label><textarea id="e_pj">' + esc(v.pj) + '</textarea></div>';
+  h += '</div><div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="saveEdit(' + (isNew ? 'null' : c.id) + ')">保存</button></div></div></div>';
+  document.getElementById('modalRoot').innerHTML = h;
+  const first = document.getElementById('e_yg');
+  if(first) first.focus();
+}
+
+function closeModal(){
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+function saveEdit(id){
+  const g = x => { const el = document.getElementById('e_' + x); return el ? el.value.trim() : ''; };
+  const yg = g('yg'), bg = g('bg');
+  const err = document.getElementById('m_err');
+  if(!yg || !bg){
+    if(err) err.textContent = '原告和被告不能为空';
+    return;
+  }
+  let stage = g('stage') || '立案准备';
+  const status = g('status') || '在办';
+  if(status === '已结案') stage = '已结案';
+  const vals = { yg, bg, ay:g('ay'), ah:g('ah'), jg:g('jg'), ls:g('ls'), wf:g('wf'), bd:g('bd'), gx:g('gx'), sf:g('sf'), bz:g('bz'), pj:g('pj') };
+  if(vals.ay) registerCause(vals.ay);
+  if(id == null){
+    const nid = CASES.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+    const nc = Object.assign({ id:nid, row:'新增', m:'手工新增', entries:[], todos:[], stageManual:true, statusManual:true, stage, status }, vals, { jz:'' });
+    nc.title = nc.yg + ' 诉 ' + nc.bg;
+    recalc(nc);
+    CASES.push(nc);
+    closeModal();
+    state.origin = state.view === 'detail' ? 'ledger' : state.view;
+    state.caseId = nid;
+    state.view = 'detail';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  const c = CASES.find(x => x.id === id);
+  if(!c) return;
+  const oldStage = c.stage, oldStatus = c.status;
+  Object.assign(c, vals);
+  c.stage = stage;
+  c.status = status;
+  // 只有用户明确改过阶段/状态才锁定，避免“只补了个案号就再也不自动更新阶段”
+  if(stage !== oldStage) c.stageManual = true;
+  if(status !== oldStatus) c.statusManual = true;
+  c.title = c.yg + ' 诉 ' + c.bg;
+  recalc(c);
+  closeModal();
+  render();
+}
+
+function render(){
+  const titles = {
+    dashboard: ['工作台', '打开就知道今天该干什么'],
+    plan: ['每周工作计划', '周一至周五为一周 · 与案件台账共用同一份计划事项'],
+    ledger: ['案件台账', '演示数据：2026年1–3月 · 20 件案件'],
+    calendar: ['节点日历', '根据进展文本自动识别开庭与期限节点'],
+    directory: ['人员通讯录', '法官与律师的姓名、单位、电话，案件页自动关联'],
+    person: ['人员关联案件', '某位法官或律师关联的案件清单'],
+    detail: ['案件详情', '基本信息、办案人员联系方式、推进情况与关键节点']
+  };
+  const t = titles[state.view] || titles.dashboard;
+  document.getElementById('pageTitle').textContent = t[0];
+  document.getElementById('pageSub').textContent = t[1];
+  let html = '';
+  if(state.view === 'dashboard') html = dashHTML();
+  else if(state.view === 'plan') html = planHTML();
+  else if(state.view === 'ledger') html = ledgerHTML();
+  else if(state.view === 'calendar') html = calendarHTML();
+  else if(state.view === 'directory') html = dirHTML();
+  else if(state.view === 'person') html = personHTML();
+  else if(state.view === 'detail') html = detailHTML();
+  document.getElementById('view').innerHTML = html;
+  let activeNav = state.view === 'detail' ? (state.origin || 'ledger') : state.view;
+  if(activeNav === 'person') activeNav = 'directory';
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === activeNav));
+}
+
+if(typeof document !== 'undefined'){
+  const sel = document.getElementById('demoDate');
+  if(sel) sel.value = state.today;
+  render();
+}
+</script>
+</body>
+</html>
