@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
-<title>案件管理台 v1.2.2</title>
+<title>案件管理台 v1.3.0</title>
 <style>
 /* =========================================================
    案件管理台 · 视觉系统「Porcelain Precision · 克制瓷感」
@@ -1395,6 +1395,168 @@ table.ledger tr.grouprow .g-count{font-weight:500;color:var(--muted);margin-left
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important;scroll-behavior:auto !important}
 }
+/* ---------- v1.3.0 扩展：日历分类配色 / 置顶与标签 / 待核查卡片 / 快捷日期 / 更新日志 ---------- */
+:root{
+  --cal-hear:#e5534b;      /* 开庭：珊瑚红 */
+  --cal-other:#c98a1b;     /* 质证 / 其他节点：琥珀金 */
+  --cal-ddl:#b91c1c;       /* 期限：朱砂 */
+  --cal-ddl2:#6d28d9;      /* 期限（未临近）：深紫 */
+  --cal-plan:#1d4ed8;      /* 日计划：深钴蓝 */
+  --cal-done:#7f9a8a;      /* 已完成：淡灰绿 */
+  --carry-bg:rgba(180,83,9,.10); --carry-fg:#92400e; --carry-bd:rgba(180,83,9,.28);
+  --hot-bg:rgba(190,18,60,.12); --hot-fg:#9f1239; --hot-bd:rgba(190,18,60,.32);
+  --pin:#b45309;
+}
+[data-theme="dark"]{
+  --cal-hear:#ff8f85;
+  --cal-other:#f0b24a;
+  --cal-ddl:#ff7b7b;
+  --cal-ddl2:#b79bff;
+  --cal-plan:#7db2ff;
+  --cal-done:#8fb3a2;
+  --carry-bg:rgba(251,191,36,.13); --carry-fg:#fcd34d; --carry-bd:rgba(251,191,36,.28);
+  --hot-bg:rgba(251,113,133,.16); --hot-fg:#fda4af; --hot-bd:rgba(251,113,133,.34);
+  --pin:#fbbf24;
+}
+.cal-chip.hear{border-left-color:var(--cal-hear)}
+.cal-chip.other{border-left-color:var(--cal-other)}
+.cal-chip.ddl{border-left-color:var(--cal-ddl2)}
+.cal-chip.ddl.over{border-left-color:var(--cal-ddl)}
+.cal-chip.plan{border-left-color:var(--cal-plan)}
+.cal-chip.plan.done{border-left-color:var(--cal-done);color:var(--muted)}
+.dot.hear{background:var(--cal-hear)}
+.dot.other{background:var(--cal-other)}
+.dot.ddl{background:var(--cal-ddl2)}
+.dot.done{background:var(--cal-done)}
+.dot.plan{background:var(--cal-plan)}
+.cal-legend .dot.over{background:var(--cal-ddl)}
+
+/* 侧栏版本按钮 */
+.side-ver-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:1px 6px;border-radius:99px;cursor:pointer;line-height:1.5;transition:background .14s,color .14s,border-color .14s}
+.side-ver-btn:hover{background:var(--card);border-color:var(--line);color:var(--ink)}
+.side-ver-dot{width:6px;height:6px;border-radius:50%;background:#dc2626;display:inline-block;box-shadow:0 0 0 2px rgba(220,38,38,.16)}
+
+/* 侧栏异常提示角标（待核查期限，琥珀色，与红色紧急提醒区分） */
+.nav-badge.check{background:#b45309;color:#fff}
+
+/* 置顶 / 重要程度 / 标签 */
+.pin-btn{border:none;background:transparent;color:var(--faint);cursor:pointer;padding:2px 4px;border-radius:6px;line-height:1;display:inline-flex;align-items:center;vertical-align:middle;transition:color .14s,background .14s}
+.pin-btn:hover{background:var(--surface-chip);color:var(--pin)}
+.pin-btn.on{color:var(--pin)}
+.pin-btn svg{width:13px;height:13px}
+.prio-tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;line-height:1.4;padding:1px 6px;border-radius:5px;margin-right:5px;vertical-align:1px;white-space:nowrap}
+.prio-tag.important{background:rgba(29,78,216,.10);color:#1d4ed8}
+.prio-tag.urgent{background:rgba(180,83,9,.12);color:#92400e}
+.prio-tag.critical{background:rgba(190,18,60,.12);color:#9f1239}
+[data-theme="dark"] .prio-tag.important{background:rgba(96,165,250,.16);color:#93c5fd}
+[data-theme="dark"] .prio-tag.urgent{background:rgba(251,191,36,.16);color:#fcd34d}
+[data-theme="dark"] .prio-tag.critical{background:rgba(251,113,133,.18);color:#fda4af}
+.ctag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;line-height:1.45;padding:1px 7px;border-radius:99px;border:1px solid transparent;margin:2px 4px 2px 0;white-space:nowrap;background:var(--surface-chip);color:var(--ink-2)}
+.ctag.pick{cursor:pointer}
+.ctag.pick.on{outline:2px solid var(--primary-ring);outline-offset:1px}
+.ctag .x{border:none;background:transparent;color:inherit;cursor:pointer;font-size:11px;padding:0 0 0 2px;opacity:.65}
+.ctag .x:hover{opacity:1}
+.tag.hot{background:var(--hot-bg);color:var(--hot-fg);border:1px solid var(--hot-bd);font-weight:700}
+
+/* 今日工作台：待核查期限与触发事件卡片 */
+.pc-card{border:1px solid var(--carry-bd);background:linear-gradient(180deg,var(--carry-bg),transparent 70%)}
+.pc-card .panel-head{padding-bottom:8px}
+.pc-head-hint{font-size:12px;color:var(--carry-fg);font-weight:600}
+.pc-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pc-group{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+.pc-group.urgent{border-color:var(--seal-border);background:rgba(220,38,38,.035)}
+.pc-group-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.pc-group-head .n{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;font-size:11px;background:var(--surface-chip);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pc-group.urgent .pc-group-head .n{background:rgba(220,38,38,.12);color:#b91c1c}
+.pc-item{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line-2)}
+.pc-item:last-child{border-bottom:none}
+.pc-main{min-width:0;flex:1}
+.pc-title{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-sub{font-size:12px;color:var(--muted);line-height:1.55;margin-top:1px}
+.pc-ops{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.pc-empty{font-size:12px;color:var(--faint);padding:4px 0}
+.warn-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;line-height:1.4;padding:1px 6px;border-radius:5px;background:var(--alert-bg, rgba(217,119,6,.14));color:#92400e;border:1px solid rgba(217,119,6,.30);white-space:nowrap}
+[data-theme="dark"] .warn-badge{color:#fcd34d;background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.30)}
+
+/* 上周遗留提醒条 */
+.carry-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--carry-bd);background:var(--carry-bg);color:var(--carry-fg);border-radius:12px;margin-bottom:14px;font-size:13px;font-weight:600}
+.carry-bar .grow{flex:1}
+.carry-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-2)}
+.carry-row:last-child{border-bottom:none}
+.carry-row .cr-txt{flex:1;min-width:0;font-size:13px;color:var(--ink)}
+.carry-row select{height:30px;font-size:12px}
+
+/* 快捷日期胶囊 */
+.qt-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:5px}
+.qt-lbl{font-size:11px;color:var(--faint);margin-right:1px}
+.qt-chip{border:1px solid var(--line);background:var(--surface-sub);color:var(--ink-2);font-size:11.5px;line-height:1.4;padding:2px 8px;border-radius:99px;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.qt-chip:hover{background:var(--card);border-color:var(--line-strong);color:var(--primary)}
+
+/* 草稿提示条 / 便签 */
+.draft-bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--jade);background:var(--jade-soft);border:1px solid rgba(15,118,110,.20);border-radius:8px;padding:5px 9px;margin-bottom:8px}
+.draft-bar .grow{flex:1}
+.memo-ta{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8px;background:var(--surface-sub);color:var(--ink);font:inherit;font-size:13px;line-height:1.7;padding:8px 10px;resize:vertical}
+.memo-ta:focus{outline:none;border-color:var(--primary);background:var(--card)}
+.memo-saved{font-size:11.5px;color:var(--jade);font-weight:600;opacity:0;transition:opacity .2s}
+.memo-saved.show{opacity:1}
+.aside-notice{font-size:11.5px;color:var(--faint);line-height:1.6;margin-top:6px}
+
+/* 联系记录 */
+.call-row{padding:8px 0;border-bottom:1px solid var(--line-2)}
+.call-row:last-child{border-bottom:none}
+.call-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.call-sum{font-size:13px;color:var(--ink);line-height:1.6;margin-top:2px;white-space:pre-wrap}
+.call-hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;background:var(--glass-float);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:9px 14px;font-size:13px;color:var(--ink)}
+
+/* 操作留痕字段级对比 */
+.log-diff{margin-top:4px;font-size:12px;line-height:1.7}
+.log-diff-row{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.log-diff-row .ldf{color:var(--muted);font-weight:600}
+.log-diff-row .old{color:var(--seal-text);text-decoration:line-through;opacity:.82}
+.log-diff-row .arrow{color:var(--faint)}
+.log-diff-row .new{color:var(--jade);font-weight:600;background:var(--jade-soft);border-radius:4px;padding:0 4px}
+.log-row.clickable{cursor:pointer}
+.log-row .log-sub{display:block;width:100%;padding-left:0}
+
+/* Toast 撤销按钮 */
+.app-toast .t-act{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:2px 9px;margin-left:8px;cursor:pointer;white-space:nowrap}
+.app-toast .t-act:hover{background:rgba(255,255,255,.24)}
+.app-toast{display:flex;align-items:center;gap:8px}
+
+/* 更新日志 */
+.cl-list{display:flex;flex-direction:column;gap:12px}
+.cl-ver{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.cl-ver-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;background:var(--surface-sub)}
+.cl-ver-head b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-ver-head .cl-date{font-size:12px;color:var(--muted)}
+.cl-ver-head .cl-latest{font-size:11px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:99px;padding:1px 8px}
+.cl-ver-body{padding:10px 16px 14px;border-top:1px solid var(--line-2)}
+.cl-ver-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.cl-items{margin:0;padding:0;list-style:none}
+.cl-items li{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink-2);line-height:1.72;padding:2px 0}
+.cl-k{flex:0 0 auto;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-top:3px;line-height:1.4;white-space:nowrap}
+.cl-k.fix{background:rgba(220,38,38,.09);color:#b91c1c}
+.cl-k.feat{background:rgba(29,78,216,.09);color:#1d4ed8}
+.cl-k.improve{background:rgba(15,118,110,.10);color:#0f766e}
+[data-theme="dark"] .cl-k.fix{background:rgba(248,113,113,.16);color:#fca5a5}
+[data-theme="dark"] .cl-k.feat{background:rgba(96,165,250,.16);color:#93c5fd}
+[data-theme="dark"] .cl-k.improve{background:rgba(45,212,191,.15);color:#5eead4}
+.cl-ver.old .cl-ver-head{cursor:pointer}
+.cl-foot{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.up-toast-card .cl-ver{border:none}
+.saved-filter-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.sf-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:2px 4px 2px 10px;font-size:12px;color:var(--ink-2)}
+.sf-chip button{border:none;background:transparent;color:var(--faint);cursor:pointer;font-size:12px;padding:0 4px}
+.sf-chip button:hover{color:var(--seal)}
+.sf-apply{border:none;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
+.sf-apply:hover{color:var(--primary)}
+
+/* 台账行内操作（悬停显示）与标签行 */
+table.ledger tr .ledger-ops{opacity:0;display:inline-flex;gap:4px;margin-top:4px;transition:opacity .14s}
+table.ledger tr:hover .ledger-ops,table.ledger tr:focus-within .ledger-ops,table.ledger tr.selected .ledger-ops{opacity:1}
+.case-tags-row{margin-top:3px;display:flex;flex-wrap:wrap;gap:0}
+.d-tags{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.case-tags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px}
 </style>
 </head>
 <body>
@@ -1442,7 +1604,7 @@ table.ledger tr.grouprow .g-count{font-weight:500;color:var(--muted);margin-left
         <span class="nav-lbl">设置与维护</span><span class="nav-badge" id="navRecycleCount" style="display:none"></span>
       </button>
     </div>
-    <div class="side-ver"><span>本地离线存储</span><span>v1.2.2</span></div>
+    <div class="side-ver"><span>本地离线存储</span><button class="side-ver-btn" id="sideVerBtn" type="button" onclick="openChangelogModal()" title="查看更新日志"><span>v1.3.0</span><i class="side-ver-dot" id="sideVerDot" style="display:none" aria-label="有新版本"></i></button></div>
   </aside>
 
   <div class="main-wrap">
@@ -1482,10 +1644,12 @@ table.ledger tr.grouprow .g-count{font-weight:500;color:var(--muted);margin-left
 <div id="cmdkRoot"></div>
 <div id="animGhostRoot" aria-hidden="true"></div>
 
+<script src="changelog-data.js"></script>
 <script src="rules-data.js"></script>
 <script src="deadline_core.js"></script>
 <script id="app-js">
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.3.0';
+const DATA_VERSION = 6;
 
 // ===== Direction B: 主题引擎 / 侧栏折叠 / Ghost 退场动效 / FLIP 分段滑块 =====
 const CM_THEME_KEY = 'cm_theme_pref';
@@ -1629,10 +1793,11 @@ function infoTip(text){
   return '<span class="info-tip" tabindex="0" data-tip="' + esc(text) + '" aria-label="说明">?</span>';
 }
 function closePopMenus(){
-  if(state.planMoreOpen || state.ledgerMoreOpen || state.caseMoreOpen){
+  if(state.planMoreOpen || state.ledgerMoreOpen || state.caseMoreOpen || state.recentOpen){
     state.planMoreOpen = false;
     state.ledgerMoreOpen = false;
     state.caseMoreOpen = false;
+    state.recentOpen = false;
     document.querySelectorAll('.pop-menu').forEach(el => el.remove());
   }
 }
@@ -1686,6 +1851,7 @@ function openPersonDrawer(role, id){
   }
   const foot = '<button class="btn ghost" type="button" onclick="closeDrawer();openPersonEdit(\'' + esc(role) + '\', \'' + esc(p.id) + '\')">编辑信息</button>'
     + (rel.length ? '<button class="btn" type="button" onclick="closeDrawer();openPerson(\'' + esc(role) + '\', \'' + esc(p.id) + '\')">整页查看</button>' : '<button class="btn" type="button" onclick="closeDrawer()">完成</button>');
+  body += callLogsHTML(role, p);
   openDrawer(p.name, p.org || roleLabel, body, foot);
 }
 function openReminderDrawer(idx){
@@ -1695,6 +1861,12 @@ function openReminderDrawer(idx){
   let body = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">' + bdg(it.badge, it.tone) + '<span class="hint">' + (it.date ? fmtDot(it.date) : '') + '</span></div>';
   body += '<div style="font-size:15px;font-weight:700;color:var(--ink);margin-bottom:6px;line-height:1.45">' + esc(it.title) + '</div>';
   body += '<div style="font-size:13px;color:var(--ink-2);line-height:1.7;background:var(--surface-sub);border:1px solid var(--line-2);border-radius:8px;padding:10px 12px">' + esc(it.sub) + '</div>';
+  const rkey = reminderKey(it);
+  state._drawerReminderKey = rkey;
+  state.remOpenKey = rkey;
+  body += '<div class="dd-sub" style="margin:14px 0 4px">快捷处理</div>';
+  body += reminderQuickBarHTML(rkey, true);
+  body += '<div class="hint" style="margin-top:6px;line-height:1.7">已知晓：关闭本次提醒并清除角标，事项仍保留在工作台；稍后 / 明天：到点自动恢复提醒；已处理：同步把关联期限或计划标为完成；忽略：需填写原因并写入操作留痕。</div>';
   let foot = '<button class="btn ghost" type="button" onclick="closeDrawer()">关闭</button>';
   if(it.planId) foot += '<button class="btn ghost" type="button" onclick="closeDrawer();go(\'plan\')">去周计划</button>';
   if(it.caseId != null){
@@ -1767,14 +1939,14 @@ function setCaseTab(tab){
   render();
 }
 function dashGoFilter(kind){
-  state.q = ''; state.fStatus = 'all'; state.fClient = 'all'; state.fCause = 'all'; state.quickFilter = '';
+  state.q = ''; state.fStatus = 'all'; state.fClient = 'all'; state.fCause = 'all'; state.fTag = 'all'; state.fPriority = 'all'; state.quickFilter = '';
   if(kind === 'active') state.fStatus = '在办';
   else if(kind === 'closed') state.quickFilter = 'closed';
   else if(kind === 'stale') state.quickFilter = 'stale30';
   go('ledger');
 }
 function setLedgerQuickPill(kind){
-  state.q = ''; state.fClient = 'all'; state.fCause = 'all';
+  state.q = ''; state.fClient = 'all'; state.fCause = 'all'; state.fTag = 'all'; state.fPriority = 'all';
   if(kind === 'all'){ state.fStatus = 'all'; state.quickFilter = ''; }
   else if(kind === 'active'){ state.fStatus = '在办'; state.quickFilter = ''; }
   else { state.fStatus = 'all'; state.quickFilter = kind; }
@@ -1785,6 +1957,8 @@ function ledgerActiveFilterCount(){
   if(state.fStatus && state.fStatus !== 'all') n++;
   if(state.fClient && state.fClient !== 'all') n++;
   if(state.fCause && state.fCause !== 'all') n++;
+  if(state.fTag && state.fTag !== 'all') n++;
+  if(state.fPriority && state.fPriority !== 'all') n++;
   if(state.ledgerSort && state.ledgerSort !== 'default') n++;
   if(state.ledgerGroup && state.ledgerGroup !== 'none') n++;
   return n;
@@ -1911,6 +2085,7 @@ function normalizeTrigger(t){
 function normalizeDeadline(d){
   d = d || {};
   const due = d.dueDate || d.manualDate || '';
+  const missingYear = d.missingHolidayYear ? String(d.missingHolidayYear) : '';
   return {
     id: d.id || newDeadlineId(),
     ruleId: d.ruleId || '',
@@ -1928,6 +2103,13 @@ function normalizeDeadline(d){
     severity: d.severity || 'normal',
     basis: d.basis || '',
     note: d.note || '',
+    // v1.3.0：原始截止日 / 顺延留痕 / 缺失节假日年份预警 / 人工修正原因
+    rawDueDate: /^\d{4}-\d{2}-\d{2}$/.test(String(d.rawDueDate || '')) ? d.rawDueDate : '',
+    rollDays: (+d.rollDays > 0) ? Math.round(+d.rollDays) : 0,
+    rollReasons: Array.isArray(d.rollReasons) ? d.rollReasons.map(String).filter(Boolean) : [],
+    holidayDataMissing: (d.holidayDataMissing == null) ? !!missingYear : (!!d.holidayDataMissing || !!missingYear),
+    missingHolidayYear: /^\d{4}$/.test(missingYear) ? missingYear : '',
+    manualReason: String(d.manualReason == null ? '' : d.manualReason),
     createdAt: d.createdAt || nowISO(),
     updatedAt: d.updatedAt || d.createdAt || nowISO()
   };
@@ -2120,6 +2302,11 @@ function generateDeadlinesForTrigger(c, trigger, opts){
     if(d){
       d.baseDate = r.baseDate;
       d.calcDueDate = r.calcDueDate;
+      d.rawDueDate = r.rawDueDate || '';
+      d.rollDays = r.rollDays || 0;
+      d.rollReasons = Array.isArray(r.rollReasons) ? r.rollReasons.slice() : [];
+      d.holidayDataMissing = !!r.holidayDataMissing;
+      d.missingHolidayYear = r.missingHolidayYear || '';
       if(!d.manual && r.calcDueDate) d.dueDate = r.calcDueDate;
       d.name = rule.name;
       d.basis = rule.basis || '';
@@ -2130,6 +2317,8 @@ function generateDeadlinesForTrigger(c, trigger, opts){
       d = normalizeDeadline({
         ruleId: rule.id, name: rule.name, triggerId: trigger.id,
         baseDate: r.baseDate, calcDueDate: r.calcDueDate,
+        rawDueDate: r.rawDueDate || '', rollDays: r.rollDays || 0, rollReasons: r.rollReasons || [],
+        holidayDataMissing: !!r.holidayDataMissing, missingHolidayYear: r.missingHolidayYear || '',
         dueDate: r.calcDueDate || '',
         manual: false, confirmed: false, draft: !!opts.draft,
         status: 'pending', severity: rule.severity || 'normal', basis: rule.basis || '',
@@ -2187,8 +2376,13 @@ function deadlinePanelHTML(c, T){
       h += '<div class="dd-card' + (dl.status === 'done' || dl.status === 'waived' ? ' dim' : '') + (dl.severity === 'critical' && dl.status === 'pending' ? ' critical' : '') + '" data-deadline="' + esc(dl.id) + '">';
       h += '<div class="dd-card-top"><b>' + esc(dl.name) + '</b><span class="dd-rel ' + rel.cls + '">' + esc(rel.txt) + '</span></div>';
       h += '<div class="dd-card-meta">' + (dl.dueDate ? '<span class="dd-due">' + fmtDot(dl.dueDate) + ' ' + weekday(dl.dueDate) + '</span>' : '<span class="dd-due">未填日期</span>');
-      if(dl.manual) h += '<span class="tag"' + (dl.calcDueDate && dl.calcDueDate !== dl.dueDate ? ' title="规则计算值 ' + fmtDot(dl.calcDueDate) + '"' : '') + '>人工指定' + (dl.calcDueDate && dl.calcDueDate !== dl.dueDate ? ' · 原算 ' + fmtDot(dl.calcDueDate) : '') + '</span>';
-      else if(dl.calcDueDate) h += '<span class="tag">规则推算</span>';
+      if(dl.manual){
+        const origTxt = (dl.calcDueDate && dl.calcDueDate !== dl.dueDate) ? '原算 ' + fmtDot(dl.calcDueDate) : (dl.rawDueDate ? '原算 ' + fmtDot(dl.rawDueDate) : '');
+        h += '<span class="tag"' + (dl.calcDueDate ? ' title="规则计算值 ' + fmtDot(dl.calcDueDate) + '"' : '') + '>人工指定' + ((origTxt || dl.manualReason) ? '（' + [origTxt, dl.manualReason ? '原因：' + dl.manualReason : ''].filter(Boolean).join(' · ') + '）' : '') + '</span>';
+      } else if(dl.calcDueDate){
+        h += '<span class="tag"' + (dl.rollDays ? ' title="原始截止日 ' + fmtDot(dl.rawDueDate || dl.calcDueDate) + '，顺延 ' + dl.rollDays + ' 天：' + esc((dl.rollReasons || []).join('；')) + '"' : '') + '>规则推算' + (dl.rollDays ? ' · 顺延 ' + dl.rollDays + ' 天' : '') + '</span>';
+      }
+      if(dl.holidayDataMissing) h += '<span class="warn-badge" title="缺少该年法定节假日与调休数据，仅按周六日顺延，请人工复核">⚠ 缺少 ' + esc(dl.missingHolidayYear || (dl.dueDate || '').slice(0, 4) || '') + ' 年节假日数据，仅按周末顺延，请人工复核</span>';
       if(dl.draft) h += '<span class="tag over">草稿</span>';
       if(!dl.confirmed) h += '<span class="tag over">待确认</span>';
       if(dl.status === 'done') h += '<span class="tag ok">已完成</span>';
@@ -2244,7 +2438,7 @@ function openTriggerModal(caseId){
   let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(620px,100%)">';
   h += '<h3>添加触发事件</h3><div class="form">';
   h += '<div class="field span2"><label>事件类型 *</label><select id="tg_type" onchange="onTriggerTypeChange(' + c.id + ')">' + opts + '</select></div>';
-  h += '<div class="field"><label>发生日期 *</label><input type="date" id="tg_date" value="' + todayISO() + '"></div>';
+  h += '<div class="field"><label>发生日期 *</label><input type="date" id="tg_date" value="' + todayISO() + '">' + quickDateChipsHTML('tg_date') + '</div>';
   h += '<div class="field" id="tg_method_wrap"><label>送达方式</label><select id="tg_method">' + methods.map(m => '<option value="' + esc(m.id) + '"' + (m.id === 'direct' ? ' selected' : '') + '>' + esc(m.name) + (m.prependDays ? '（+' + m.prependDays + '日）' : '') + '</option>').join('') + '</select></div>';
   h += '<div class="field"><label>时刻（可选，开庭用）</label><input id="tg_time" type="time"></div>';
   h += '<div class="field"><label>地点（可选，开庭用）</label><input id="tg_loc" placeholder="如：碑林区法院第 3 法庭"></div>';
@@ -2293,11 +2487,20 @@ async function deleteTrigger(caseId, triggerId){
   const tt = triggerTypeById(tg.type);
   const msg = '删除触发事件“' + (tt ? tt.name : tg.type) + ' ' + fmtDot(tg.date) + '”？' + (linked.length ? '\n\n将同时删除由它生成的 ' + linked.length + ' 条期限（包括已人工指定的）。' : '');
   if(!(await uiConfirm(msg, { title: '删除触发事件', danger: true }))) return;
+  const snapTrig = { trigger: tg, trIdx: (c.triggers || []).indexOf(tg), linked: linked.map(x => ({ d: x, idx: (c.deadlines || []).indexOf(x) })) };
   c.triggers = (c.triggers || []).filter(x => x.id !== triggerId);
   c.deadlines = (c.deadlines || []).filter(d => d.triggerId !== triggerId);
-  logOp('删除触发事件', shortCaseName(c) + ' · ' + (tt ? tt.name : tg.type) + ' ' + fmtDot(tg.date) + (linked.length ? '（同时删除 ' + linked.length + ' 条期限）' : ''));
+  logOp('删除触发事件', shortCaseName(c) + ' · ' + (tt ? tt.name : tg.type) + ' ' + fmtDot(tg.date) + (linked.length ? '（同时删除 ' + linked.length + ' 条期限）' : ''), { caseId: c.id });
+  pushUndo('删除触发事件', function(){
+    const cc = CASES.find(x => x.id === caseId);
+    if(!cc) return false;
+    cc.triggers = cc.triggers || []; cc.deadlines = cc.deadlines || [];
+    if(!cc.triggers.some(x => x.id === snapTrig.trigger.id)) cc.triggers.splice(snapTrig.trIdx, 0, snapTrig.trigger);
+    for(const l of snapTrig.linked){ if(!cc.deadlines.some(x => x.id === l.d.id)) cc.deadlines.splice(l.idx, 0, l.d); }
+    return true;
+  });
   render();
-  toast('已删除触发事件' + (linked.length ? '及 ' + linked.length + ' 条期限' : ''));
+  toastWithUndo('已删除触发事件' + (linked.length ? '及 ' + linked.length + ' 条期限' : ''), 'info');
 }
 function recalcTriggerDeadlines(caseId, triggerId){
   const c = CASES.find(x => x.id === caseId), tg = findTrigger(c, triggerId);
@@ -2347,7 +2550,8 @@ function openDeadlineDate(caseId, id){
   let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(540px,100%)">';
   h += '<h3>' + (d.manual ? '修改人工指定日期' : '人工指定日期') + '</h3>';
   h += '<div class="hint" style="margin:0 0 10px">' + esc(d.name) + (d.calcDueDate ? ' · 规则计算值 ' + fmtDot(d.calcDueDate) : '') + '</div>';
-  h += '<div class="form"><div class="field span2"><label>采用日期（人工指定，之后重算不会覆盖）</label><input type="date" id="dd_date" value="' + esc(d.dueDate || d.calcDueDate || todayISO()) + '"></div>';
+  h += '<div class="form"><div class="field span2"><label>采用日期（人工指定，之后重算不会覆盖）</label><input type="date" id="dd_date" value="' + esc(d.dueDate || d.calcDueDate || todayISO()) + '">' + quickDateChipsHTML('dd_date') + '</div>';
+  h += '<div class="field span2"><label>修正原因（选填，建议记录）</label><input id="dd_reason" value="' + esc(d.manualReason || '') + '" placeholder="如：法官电话通知改为 12 月 20 日 / 邮寄回执日期为 12 月 18 日"></div>';
   h += '<div class="field span2"><label>备注（可选）</label><input id="dd_note" value="' + esc(d.note || '') + '" placeholder="如：法官电话通知改为 12 月 20 日"></div></div>';
   h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" type="button" onclick="closeModal()">取消</button>' + (d.manual && d.calcDueDate ? '<button class="btn ghost" type="button" data-cid="' + c.id + '" data-did="' + esc(d.id) + '" onclick="clearDeadlineManual(+this.dataset.cid, this.dataset.did)">恢复规则计算</button>' : '') + '<button class="btn" type="button" data-cid="' + c.id + '" data-did="' + esc(d.id) + '" onclick="saveDeadlineDate(+this.dataset.cid, this.dataset.did)">保存</button></div></div></div>';
   mountModal(h);
@@ -2360,10 +2564,25 @@ function saveDeadlineDate(caseId, id){
   const date = el ? el.value : '';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ const err = document.getElementById('m_err'); if(err) err.textContent = '请选择日期'; return; }
   const noteEl = document.getElementById('dd_note');
+  const reasonEl = document.getElementById('dd_reason');
+  const before = { dueDate: d.dueDate || '', manualReason: d.manualReason || '', note: d.note || '', manual: !!d.manual, manualDate: d.manualDate || '', confirmed: !!d.confirmed, draft: !!d.draft };
   d.manual = true; d.manualDate = date; d.dueDate = date; d.confirmed = true; d.draft = false;
   if(noteEl) d.note = noteEl.value.trim();
+  if(reasonEl) d.manualReason = reasonEl.value.trim();
   d.updatedAt = nowISO();
-  logOp('人工指定期限', shortCaseName(c) + ' · ' + d.name + ' → ' + fmtDot(date) + (d.calcDueDate && d.calcDueDate !== date ? '（规则计算值 ' + fmtDot(d.calcDueDate) + '）' : ''));
+  const dDiff = [];
+  if(before.dueDate !== date) dDiff.push({ field: 'dueDate', label: '期限日期', before: before.dueDate ? fmtDot(before.dueDate) : '未填', after: fmtDot(date) });
+  if(before.manualReason !== (d.manualReason || '')) dDiff.push({ field: 'manualReason', label: '修正原因', before: before.manualReason || '未填', after: d.manualReason || '未填' });
+  logOp('人工指定期限', shortCaseName(c) + ' · ' + d.name + ' → ' + fmtDot(date) + (d.calcDueDate && d.calcDueDate !== date ? '（规则计算值 ' + fmtDot(d.calcDueDate) + '）' : '') + (d.manualReason ? ' · 原因：' + d.manualReason : ''), { caseId: c.id, diff: dDiff });
+  const undoCaseId = c.id, undoId = d.id;
+  pushUndo('人工指定期限', function(){
+    const cc = CASES.find(x => x.id === undoCaseId), dd = findDeadline(cc, undoId);
+    if(!dd) return false;
+    dd.dueDate = before.dueDate; dd.manual = before.manual; dd.manualDate = before.manualDate;
+    dd.confirmed = before.confirmed; dd.draft = before.draft; dd.manualReason = before.manualReason; dd.note = before.note;
+    dd.updatedAt = nowISO();
+    return true;
+  });
   closeModal();
   render();
   toast('已按人工指定日期保存');
@@ -2396,10 +2615,12 @@ async function deleteDeadline(caseId, id){
   const c = CASES.find(x => x.id === caseId), d = findDeadline(c, id);
   if(!d) return;
   if(!(await uiConfirm('删除期限“' + d.name + '”？' + (d.dueDate ? '\n\n日期：' + fmtDot(d.dueDate) : ''), { title: '删除期限', danger: true }))) return;
+  const snapDel = { d: d, idx: (c.deadlines || []).indexOf(d) };
   c.deadlines = (c.deadlines || []).filter(x => x.id !== id);
-  logOp('删除期限', shortCaseName(c) + ' · ' + d.name);
+  logOp('删除期限', shortCaseName(c) + ' · ' + d.name, { caseId: c.id });
+  pushUndo('删除期限', function(){ const cc = CASES.find(x => x.id === caseId); if(!cc) return false; cc.deadlines = cc.deadlines || []; if(!cc.deadlines.some(x => x.id === snapDel.d.id)) cc.deadlines.splice(Math.max(0, Math.min(snapDel.idx, cc.deadlines.length)), 0, snapDel.d); return true; });
   render();
-  toast('已删除期限');
+  toastWithUndo('已删除期限', 'info');
 }
 function openDeadlineModal(caseId){
   const c = CASES.find(x => x.id === caseId);
@@ -2407,7 +2628,7 @@ function openDeadlineModal(caseId){
   let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(560px,100%)">';
   h += '<h3>添加手工期限</h3><div class="form">';
   h += '<div class="field span2"><label>期限名称 *</label><input id="dm_name" placeholder="如：开庭时间 / 补交材料截止 / 判决书送达日"></div>';
-  h += '<div class="field"><label>日期 *</label><input type="date" id="dm_date" value="' + todayISO() + '"></div>';
+  h += '<div class="field"><label>日期 *</label><input type="date" id="dm_date" value="' + todayISO() + '">' + quickDateChipsHTML('dm_date') + '</div>';
   h += '<div class="field"><label>备注</label><input id="dm_note" placeholder="可选"></div>';
   h += '</div><div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" type="button" onclick="closeModal()">取消</button><button class="btn" type="button" onclick="saveManualDeadline(' + c.id + ')">保存</button></div></div></div>';
   mountModal(h);
@@ -3128,7 +3349,17 @@ const state = {
   ledgerCols: { bd: true, gx: true, stage: true, last: true, status: true }, // 台账列显隐
   showColsPanel: false,
   quickFilter: '',                    // 台账快捷筛选：missing_jg / missing_ls / stale30 / closed
-  ackReminders: [],                   // 已确认（不再提醒）的紧急提醒 key
+  ackReminders: [],                   // v1.3.0 起由 reminderStates 派生（仅保留“已知晓”的 key，兼容旧字段）
+  reminderStates: {},                 // v1.3.0：提醒状态 { key: { action:'ack'|'snooze'|'tomorrow'|'done'|'ignored', until, at, reason } }
+  lastCarryPromptWeek: '',            // v1.3.0：已提示过上周遗留的周次（周一 YYYY-MM-DD）
+  recentCases: [],                    // v1.3.0：最近访问案件 ID（最多 10 件）
+  tagCatalog: [],                     // v1.3.0：自定义标签库 [{ name, color }]（默认值在 boot 时补齐）
+  savedFilters: [],                   // v1.3.0：常用筛选收藏
+  lastSeenVersion: '',                // v1.3.0：已读最新版本号
+  fTag: 'all',                        // v1.3.0：台账按标签筛选
+  fPriority: 'all',                   // v1.3.0：台账按重要程度筛选
+  remOpenKey: '',                     // v1.3.0：提醒弹窗/抽屉内展开操作菜单的条目
+  recentOpen: false,                  // v1.3.0：台账“最近访问”下拉
   onboarded: false,                   // 是否已完成首次启动引导
   integrityIssues: [],
   feeFilter: 'all',                   // 费用页筛选
@@ -3685,6 +3916,7 @@ function reminderData(T){
     if(p.week === curWeek){
       let tone = 'info', badge = '本周计划', rank = 2;
       let sub = p.text;
+      if(p.carry >= 3) sub += ' · 重点关注（已顺延 ' + p.carry + ' 次）';
       if(p.due && p.due < T){ tone = 'danger'; badge = '计划逾期'; rank = 1; sub = p.text + ' · 计划 ' + fmtDot(p.due) + '，已过 ' + diffDays(p.due, T) + ' 天'; }
       else if(p.due === T){ tone = 'warn'; badge = '今天计划'; rank = 1; }
       if(p.caseId != null && c){
@@ -3714,12 +3946,15 @@ function dashHTML(){
     for(const dl of (c.deadlines || [])){ if(dl.confirmed && dl.status === 'pending' && dl.dueDate){ const d = diffDays(T, dl.dueDate); if(d >= 0 && d <= state.remindDays) upcoming++; } }
     if(!c.lastDate || diffDays(c.lastDate, T) > state.staleDays) stale++;
   }
-  let h = '<div class="overview">';
+  let h = carryoverBarHTML();
+  h += '<div class="overview">';
   h += '<div class="ov clickable" onclick="dashGoFilter(\'active\')"><div class="k"><i style="--c:#1e3a5f"></i>在办案件</div><div class="v">' + active.length + '</div><div class="s">共 ' + CASES.length + ' 件案件</div></div>';
   h += '<div class="ov clickable" onclick="dashGoFilter(\'closed\')"><div class="k"><i style="--c:#64748b"></i>已结案</div><div class="v">' + closed.length + '</div><div class="s">点击查看清单</div></div>';
   h += '<div class="ov clickable" onclick="gotoCalPanel(\'nodes\')"><div class="k"><i style="--c:#b45309"></i>近期节点 / 期限</div><div class="v">' + upcoming + '</div><div class="s">近 ' + state.remindDays + ' 天内</div></div>';
   h += '<div class="ov clickable' + (stale ? ' risk' : '') + '" onclick="dashGoFilter(\'stale\')"><div class="k"><i style="--c:#dc2626"></i>超期未更新</div><div class="v">' + stale + '</div><div class="s">超 ' + state.staleDays + ' 天未跟进</div></div>';
   h += '</div>';
+
+  h += pendingChecksHTML(T);
 
   if(!CASES.length){
     h += '<div class="panel" style="text-align:center;padding:42px 24px">';
@@ -3764,6 +3999,14 @@ function dashHTML(){
          return '<div class="wk-day' + (dayItems.length ? ' has' : '') + (dayDone ? ' done' : '') + (ds === T ? ' today' : '') + '" title="' + fmtMD(ds) + ' · ' + dayItems.length + ' 项"><span class="wd">' + wd + '</span><b>' + (+ds.slice(8,10)) + '</b><i class="wk-dot"></i></div>';
        }).join('') + '</div></div>';
 
+  const recentList = recentCasesList().slice(0, 6);
+  if(recentList.length){
+    h += '<div class="panel" id="dashRecentPanel"><div class="panel-head"><h3>最近访问</h3><span class="hint">' + recentList.length + ' 件</span><div class="ph-right"><button class="mini-btn" type="button" onclick="go(\'ledger\')">去台账</button></div></div>';
+    for(const rc of recentList){
+      h += '<div class="rec-item" onclick="openCase(' + rc.id + ')"><div class="rec-top"><span class="rec-date">' + esc(priorityLabel(rc.priority)) + '</span><span class="rec-case">' + esc(shortCaseName(rc)) + '</span></div><div class="rec-text">' + esc((rc.stage || '') + (rc.status ? ' · ' + rc.status : '') + (rc.ah ? ' · ' + rc.ah : '')) + '</div></div>';
+    }
+    h += '</div>';
+  }
   const acts = [];
   for(const c of CASES) for(const e of c.entries) if(!e.voided) acts.push({ c, e });
   acts.sort((a, b) => b.e.date.localeCompare(a.e.date));
@@ -3783,11 +4026,12 @@ const LEDGER_SORTS = [
   ['la_desc', '立案时间（新→旧）'],
   ['la_asc', '立案时间（旧→新）'],
   ['bd_desc', '标的（大→小）'],
-  ['name', '案件名称（拼音）']
+  ['name', '案件名称（拼音）'],
+  ['priority', '按重要程度（高→低）']
 ];
 const LEDGER_GROUPS = [['none', '不分组'], ['status', '按状态'], ['stage', '按阶段'], ['jg', '按承办法官'], ['wf', '按委托方']];
 const LEDGER_COL_DEFS = [['bd', '标的'], ['gx', '管辖'], ['stage', '阶段'], ['last', '最近进展'], ['status', '状态']];
-const QUICK_FILTERS = { missing_jg: '未填承办法官', missing_ls: '未填承办律师', stale30: '超 30 天未更新', closed: '已结案' };
+const QUICK_FILTERS = { missing_jg: '未填承办法官', missing_ls: '未填承办律师', stale30: '超 30 天未更新', closed: '已结案', pinned: '仅看置顶' };
 function parseAmountYuan(s){
   const str = String(s || '').replace(/,/g, '').replace(/，/g, '');
   const m = str.match(/(\d+(?:\.\d+)?)\s*(亿|万|千)?/);
@@ -3837,6 +4081,9 @@ function ledgerSortList(list){
   else if(s === 'la_asc') arr.sort((a, b) => String(a.la || '9999').localeCompare(String(b.la || '9999')) || a.id - b.id);
   else if(s === 'bd_desc') arr.sort((a, b) => parseAmountYuan(b.bd) - parseAmountYuan(a.bd) || a.id - b.id);
   else if(s === 'name') arr.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'zh-Hans-CN') || a.id - b.id);
+  else if(s === 'priority') arr.sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || String(b.lastDate || '').localeCompare(String(a.lastDate || '')) || a.id - b.id);
+  // v1.3.0：置顶案件始终优先（稳定排序，不改变各组内既有顺序）
+  arr.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   return arr;
 }
 function ledgerGroupKeyOf(c){
@@ -3850,7 +4097,7 @@ function ledgerGroupKeyOf(c){
 function ledgerQuickFilter(k){
   state.quickFilter = (state.quickFilter === k) ? '' : (QUICK_FILTERS[k] ? k : '');
   state.q = '';
-  if(state.quickFilter){ state.fStatus = 'all'; state.fClient = 'all'; state.fCause = 'all'; }
+  if(state.quickFilter){ state.fStatus = 'all'; state.fClient = 'all'; state.fCause = 'all'; state.fTag = 'all'; state.fPriority = 'all'; }
   if(state.view !== 'ledger') go('ledger'); else render();
   toast(state.quickFilter ? ('快捷筛选：' + QUICK_FILTERS[state.quickFilter]) : '已清除快捷筛选');
 }
@@ -3866,17 +4113,20 @@ function filteredCases(semResOpt){
     if(state.fStatus !== 'all' && c.status !== state.fStatus) return false;
     if(state.fClient !== 'all' && (c.wf || '未填') !== state.fClient) return false;
     if(state.fCause !== 'all' && c.ay !== state.fCause) return false;
+    if(state.fTag && state.fTag !== 'all' && (c.tags || []).indexOf(state.fTag) < 0) return false;
+    if(state.fPriority && state.fPriority !== 'all' && (c.priority || 'normal') !== state.fPriority) return false;
     const qf = state.quickFilter || '';
     if(qf === 'missing_jg' && String(c.jg || '').trim()) return false;
     if(qf === 'missing_ls' && String(c.ls || '').trim()) return false;
     if(qf === 'closed' && c.status !== '已结案') return false;
+    if(qf === 'pinned' && !c.pinned) return false;
     if(qf === 'stale30'){
       if(c.status === '已结案') return false;
       if(c.lastDate && diffDays(c.lastDate, state.today) <= sd) return false;
     }
     return true;
   });
-  if(q) return out; // 搜索时保持语义相关度顺序；清空搜索后再按所选排序
+  if(q){ out.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)); return out; } // 搜索时保持语义相关度顺序；清空搜索后再按所选排序
   return ledgerSortList(out);
 }
 function ledgerSemSummaryHTML(semResOpt, filteredOpt){
@@ -4004,7 +4254,10 @@ function ledgerRowsHTML(semResOpt, filteredOpt){
     const sel = state.selCases.indexOf(c.id) > -1;
     h += '<tr class="rowlink' + (sel ? ' selected' : '') + '" onclick="openCase(' + c.id + ')">';
     h += '<td class="chkcol" onclick="event.stopPropagation()"><input type="checkbox" class="case-chk" data-id="' + c.id + '"' + (sel ? ' checked' : '') + ' aria-label="选择案件" onchange="toggleCaseSel(' + c.id + ', this.checked)"></td>';
-    h += '<td><div class="case-name">' + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div><div class="case-sub">' + esc(c.ay) + (c.wf ? ' · 委托方：' + esc(c.wf) : '') + ' · 案号：' + (c.ah ? esc(c.ah) : '未填') + '</div>' + caseFlagsHTML(c) + '</td>';
+    h += '<td><div class="case-name">' + pinBtnHTML(c) + priorityTagHTML(c.priority) + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div><div class="case-sub">' + esc(c.ay) + (c.wf ? ' · 委托方：' + esc(c.wf) : '') + ' · 案号：' + (c.ah ? esc(c.ah) : '未填') + '</div>'
+      + ((c.tags && c.tags.length) ? '<div class="case-tags-row">' + c.tags.map(t => tagChipHTML(t)).join('') + '</div>' : '')
+      + caseFlagsHTML(c)
+      + '<span class="row-ops ledger-ops"><button class="mini-btn" type="button" onclick="event.stopPropagation();openCopyMenu(' + c.id + ')">复制信息</button><button class="mini-btn" type="button" onclick="event.stopPropagation();openEdit(' + c.id + ')">编辑</button></span></td>';
     for(const col of cols){
       const k = col[0];
       if(k === 'bd') h += '<td class="num" title="' + esc(c.bd || '') + '">' + bdHTML(c.bd) + '</td>';
@@ -4046,6 +4299,8 @@ function ledgerHTML(){
   h += '</div></div>';
   h += '<button class="btn ghost slim" id="ledgerClearBtn" onclick="ledgerClearSearch()" style="' + (String(state.q || '').trim() ? '' : 'display:none') + '">清空</button>';
   h += '<button class="btn ghost slim' + (state.ledgerFilterOpen || fCount ? ' active' : '') + '" id="ledgerColsBtn" type="button" onclick="toggleLedgerFilterPopover()">筛选' + (fCount ? ' · ' + fCount : '') + '</button>';
+  h += '<button class="btn ghost slim" id="ledgerSaveFilterBtn" type="button" onclick="openSaveFilterModal()" style="' + (hasActiveLedgerFilter() ? '' : 'display:none') + '" title="把当前搜索词与筛选条件收藏起来，一键复用">☆ 收藏筛选</button>';
+  h += recentCasesMenuHTML();
   h += '<div class="menu-wrap"><button class="btn ghost slim" type="button" onclick="toggleMenuKey(\'ledgerMoreOpen\')">更多 ▾</button>';
   if(state.ledgerMoreOpen){
     h += '<div class="pop-menu">';
@@ -4066,6 +4321,7 @@ function ledgerHTML(){
   h += '<button class="qpill' + (state.quickFilter === 'missing_jg' ? ' on' : '') + '" type="button" onclick="setLedgerQuickPill(\'missing_jg\')">缺法官</button>';
   h += '<button class="qpill' + (state.quickFilter === 'missing_ls' ? ' on' : '') + '" type="button" onclick="setLedgerQuickPill(\'missing_ls\')">缺律师</button>';
   h += '<button class="qpill' + (state.quickFilter === 'closed' ? ' on' : '') + '" type="button" onclick="setLedgerQuickPill(\'closed\')">已结案<span class="n">' + closedCount + '</span></button>';
+  h += '<button class="qpill' + (state.quickFilter === 'pinned' ? ' on' : '') + '" type="button" onclick="setLedgerQuickPill(\'pinned\')">仅看置顶<span class="n">' + CASES.filter(c => c.pinned).length + '</span></button>';
   const dens = getLedgerDensity();
   h += '<span class="grow"></span><div class="density-toggle" title="切换行密度"><button type="button" class="' + (dens === 'comfort' ? 'on' : '') + '" onclick="setLedgerDensity(\'comfort\')">舒适</button><button type="button" class="' + (dens === 'dense' ? 'on' : '') + '" onclick="setLedgerDensity(\'dense\')">紧凑</button></div>';
   h += '</div>';
@@ -4081,14 +4337,21 @@ function ledgerHTML(){
     h += '<div class="fp-field"><label>案由</label><select class="sel" onchange="state.fCause=this.value;render()"><option value="all"' + (state.fCause === 'all' ? ' selected' : '') + '>全部案由</option>';
     for(const v of CAUSES) h += '<option value="' + esc(v) + '"' + (state.fCause === v ? ' selected' : '') + '>' + esc(v) + '</option>';
     h += '</select></div>';
+    h += '<div class="fp-field"><label>标签</label><select class="sel" id="ledgerTagSel" onchange="state.fTag=this.value;render()"><option value="all"' + (state.fTag === 'all' ? ' selected' : '') + '>全部标签</option>';
+    for(const t of allTagsInUse()) h += '<option value="' + esc(t) + '"' + (state.fTag === t ? ' selected' : '') + '>' + esc(t) + '</option>';
+    h += '</select></div>';
+    h += '<div class="fp-field"><label>重要程度</label><select class="sel" id="ledgerPrioritySel" onchange="state.fPriority=this.value;render()"><option value="all"' + (state.fPriority === 'all' ? ' selected' : '') + '>全部</option>';
+    for(const p of PRIORITY_ORDER) h += '<option value="' + p + '"' + (state.fPriority === p ? ' selected' : '') + '>' + priorityLabel(p) + '</option>';
+    h += '</select></div>';
     h += '<div class="fp-field"><label>排序</label><select class="sel" id="ledgerSortSel" onchange="setLedgerSort(this.value)">' + LEDGER_SORTS.map(x => '<option value="' + x[0] + '"' + ((state.ledgerSort || 'default') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>';
     h += '<div class="fp-field"><label>分组</label><select class="sel" id="ledgerGroupSel" onchange="setLedgerGroup(this.value)">' + LEDGER_GROUPS.map(x => '<option value="' + x[0] + '"' + ((state.ledgerGroup || 'none') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>';
     h += '<div class="fp-cols"><span class="filter-label">显示列</span>';
     for(const d of LEDGER_COL_DEFS) h += '<label><input type="checkbox" data-col="' + d[0] + '"' + (state.ledgerCols && state.ledgerCols[d[0]] !== false ? ' checked' : '') + ' onchange="toggleLedgerCol(\'' + d[0] + '\')">' + d[1] + '</label>';
-    h += '<span class="grow"></span><button class="mini-btn" type="button" onclick="state.fStatus=\'all\';state.fClient=\'all\';state.fCause=\'all\';state.ledgerSort=\'default\';state.ledgerGroup=\'none\';state.quickFilter=\'\';render()">重置筛选</button></div>';
+    h += '<span class="grow"></span><button class="mini-btn" type="button" onclick="state.fStatus=\'all\';state.fClient=\'all\';state.fCause=\'all\';state.fTag=\'all\';state.fPriority=\'all\';state.ledgerSort=\'default\';state.ledgerGroup=\'none\';state.quickFilter=\'\';render()">重置筛选</button></div>';
     h += '</div>';
   }
 
+  h += savedFiltersBarHTML();
   h += '<div id="ledgerSummary">' + ledgerSemSummaryHTML() + '</div>';
   if(state.ledgerMsg) h += '<div class="ledger-msg">' + esc(state.ledgerMsg) + '</div>';
   h += '<div class="panel table-wrap" id="ledgerTableWrap">' + ledgerRowsHTML() + '<div class="ledger-foot"><span id="ledgerCount">共 ' + CASES.length + ' 件 · 显示 ' + filteredCases().length + ' 件</span><span>点行进入详情 · 勾选可批量操作</span></div></div>';
@@ -4115,6 +4378,8 @@ function onSearch(v){
   if(sum) sum.innerHTML = ledgerSemSummaryHTML(semRes, filt);
   const cb = document.getElementById('ledgerClearBtn');
   if(cb) cb.style.display = q ? '' : 'none';
+  const sfb = document.getElementById('ledgerSaveFilterBtn');
+  if(sfb) sfb.style.display = hasActiveLedgerFilter() ? '' : 'none';
   const bb = document.getElementById('caseBatchBar');
   if(bb){
     const selN = selCaseIds().length;
@@ -4449,6 +4714,8 @@ function semCasePassages(c){
   for(const e of activeEntries(c)){
     add({ type: 'entry', id: e.eid, date: e.date || '', dateText: e.dateText || fmtDot(e.date), label: '进展', text: String(e.text || '') });
   }
+  // v1.3.0：案件标签纳入语义搜索
+  if(Array.isArray(c.tags) && c.tags.length) add({ type: 'tag', id: 'tags', date: '', dateText: '', label: '标签', text: c.tags.join('、') });
   for(const p of PLAN){
     if(p.caseId !== c.id) continue;
     add({ type: 'plan', id: p.id, date: p.due || '', dateText: p.due ? fmtDot(p.due) : '', label: '执行计划', text: String(p.text || '') + (p.done ? '（已完成）' : ''), done: !!p.done });
@@ -5087,9 +5354,10 @@ function calendarHTML(){
       for(const e of de){
         const ec = CASES.find(x => x.id === e.caseId);
         const lbl = e.kind + (ec ? '·' + (ec.yg || shortCaseName(ec)) : '');
-        previews.push({ cls: e.kind === '期限' ? 'ddl' : 'hear', txt: lbl });
+        const ccls = e.kind === '期限' ? ('ddl' + (e.date < T ? ' over' : '')) : (e.kind === '开庭' ? 'hear' : 'other');
+        previews.push({ cls: ccls, txt: lbl });
       }
-      for(const p of dp){ previews.push({ cls: 'plan', txt: p.text }); }
+      for(const p of dp){ previews.push({ cls: 'plan' + (p.done ? ' done' : ''), txt: p.text }); }
       h += '<div class="cal-cell-items">';
       previews.slice(0, 2).forEach(pv => { h += '<div class="cal-chip ' + pv.cls + '">' + esc(pv.txt) + '</div>'; });
       if(previews.length > 2) h += '<div class="cal-chip-more">+' + (previews.length - 2) + ' 项</div>';
@@ -5097,7 +5365,7 @@ function calendarHTML(){
     }
     h += '</div>';
   }
-  h += '</div><div class="cal-legend"><span><i class="dot hear"></i>开庭 / 节点</span><span><i class="dot ddl"></i>期限</span><span><i class="cal-pcount">2</i> 日计划</span>' + infoTip('节点包含进展识别、手动节点、已确认期限和开庭触发事件；日计划自动同步到对应周的“周计划”。') + '</div></div>';
+  h += '</div><div class="cal-legend"><span><i class="dot hear"></i>开庭（珊瑚红）</span><span><i class="dot other"></i>质证 / 其他节点（琥珀金）</span><span><i class="dot ddl"></i>期限（深紫）</span><span><i class="dot over"></i>已过期期限（朱砂）</span><span><i class="dot plan"></i>日计划（深钴蓝）</span><span><i class="dot done"></i>已完成（淡灰绿）</span><span><i class="cal-pcount">2</i> 日计划</span>' + infoTip('节点包含进展识别、手动节点、已确认期限和开庭触发事件；日计划自动同步到对应周的“周计划”。') + '</div></div>';
 
   // ===== 右栏：所选日期 / 本月计划 / 全部节点 =====
   h += '<div class="cal-rail">';
@@ -5201,14 +5469,17 @@ function detailHTML(){
   const nextDl = (c.deadlines || []).filter(d => d.confirmed && d.status === 'pending' && d.dueDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
 
   let h = '<div class="back" onclick="go(state.origin||\'ledger\')">← 返回</div>';
-  h += '<div class="d-head"><div><div class="d-title">' + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div>';
-  h += '<div class="d-meta">' + stageBadge(c.stage) + '<span class="mchip">' + esc(c.status) + '</span>' + (c.ah ? '<span class="mchip">' + esc(c.ah) + '</span>' : '') + (c.lx ? '<span class="mchip">' + esc(c.lx) + (c.cx ? ' · ' + esc(c.cx) : '') + '</span>' : '') + caseFlagsHTML(c, true) + '</div></div>';
-  h += '<div class="d-actions"><button class="btn ghost slim" type="button" onclick="openEdit(' + c.id + ')">编辑</button>';
+  h += '<div class="d-head"><div><div class="d-title">' + pinBtnHTML(c) + priorityTagHTML(c.priority, { onclick: 'cyclePriority(' + c.id + ')' }) + esc(c.yg) + '<span class="vs">诉</span>' + esc(c.bg) + '</div>';
+  h += '<div class="d-meta">' + stageBadge(c.stage) + '<span class="mchip">' + esc(c.status) + '</span>' + (c.ah ? '<span class="mchip">' + esc(c.ah) + '</span>' : '') + (c.lx ? '<span class="mchip">' + esc(c.lx) + (c.cx ? ' · ' + esc(c.cx) : '') + '</span>' : '') + caseFlagsHTML(c, true) + '</div>';
+  h += '<div class="d-tags" id="caseTagsRow" style="margin-top:6px">' + caseTagsHTML(c, true) + '</div></div>';
+  h += '<div class="d-actions"><button class="btn ghost slim" type="button" onclick="openCopyMenu(' + c.id + ')">复制信息</button><button class="btn ghost slim" type="button" onclick="openEdit(' + c.id + ')">编辑</button>';
   h += '<div class="menu-wrap"><button class="btn ghost slim" type="button" onclick="toggleMenuKey(\'caseMoreOpen\')">更多 ▾</button>';
   if(state.caseMoreOpen){
     h += '<div class="pop-menu">';
     h += '<button type="button" onclick="closePopMenus();exportCaseProgressDocx(' + c.id + ')">导出推进情况（DOCX）</button>';
     h += '<button type="button" onclick="closePopMenus();exportCaseMarkdown(' + c.id + ')">导出完整档案（MD）</button>';
+    h += '<div class="pm-sep"></div>';
+    h += '<button type="button" onclick="closePopMenus();openLogModal(' + c.id + ')">本案修改历史</button>';
     h += '<div class="pm-sep"></div>';
     h += '<button type="button" class="danger" onclick="closePopMenus();openDeleteCase(' + c.id + ')">删除案件…</button>';
     h += '</div>';
@@ -5238,8 +5509,13 @@ function detailHTML(){
   h += '</div>';
 
   if(tab === 'progress'){
+    const ed = readEntryDraft(c.id);
+    const edText = ed && ed.text ? String(ed.text) : '';
+    const edDate = ed && /^\d{4}-\d{2}-\d{2}$/.test(String(ed.date || '')) ? ed.date : todayISO();
+    const hasEdDraft = !!(ed && (edText || edDate !== todayISO()));
+    if(hasEdDraft) h += '<div class="draft-bar" id="entryDraftBar"><span>已自动恢复上次未提交的进展草稿' + (edDate !== todayISO() ? '（日期 ' + fmtDot(edDate) + '）' : '') + '</span><span class="grow"></span><button class="mini-btn" type="button" onclick="clearEntryDraft(' + c.id + ', true)">清空</button></div>';
     h += '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>推进情况</h3><span class="hint">' + actEntries.length + ' 条</span><div class="ph-right"><button class="mini-btn" type="button" onclick="openQuickEntry(' + c.id + ')">粘贴拆分</button></div></div>';
-    h += '<div class="add-entry" id="addEntryBox"><textarea id="entryText" placeholder="记一条进展…（点击展开常用短语与日期）" oninput="const b=this.closest(\'.add-entry\');if(b)b.classList.toggle(\'has-value\',!!this.value.trim())"></textarea>' + quickPhraseChipsHTML('entryText') + '<div class="add-row" style="justify-content:space-between;margin-top:2px"><div style="display:flex;align-items:center;gap:8px"><input type="date" id="entryDate" value="' + todayISO() + '"><span class="err" id="entryErr"></span></div><button class="btn" type="button" onclick="addEntry()">记录进展</button></div></div>';
+    h += '<div class="add-entry' + (edText ? ' has-value' : '') + '" id="addEntryBox"><textarea id="entryText" placeholder="记一条进展…（点击展开常用短语与日期）" oninput="draftEntryInput();const b=this.closest(\'.add-entry\');if(b)b.classList.toggle(\'has-value\',!!this.value.trim())">' + esc(edText) + '</textarea>' + quickPhraseChipsHTML('entryText') + '<div class="add-row" style="justify-content:space-between;margin-top:2px"><div style="display:flex;align-items:center;gap:8px"><div><input type="date" id="entryDate" value="' + esc(edDate) + '" onchange="draftEntryInput()" oninput="draftEntryInput()">' + quickDateChipsHTML('entryDate') + '</div><span class="err" id="entryErr"></span></div><button class="btn" type="button" onclick="addEntry()">记录进展</button></div></div>';
     if(!entriesDesc.length){
       h += '<div class="empty" style="padding:18px">暂无进展记录</div>';
     } else {
@@ -5310,6 +5586,10 @@ function detailHTML(){
   if(c.bz) h += '<dt>备注</dt><dd>' + esc(c.bz) + '</dd>';
   h += '</dl></div>';
 
+  h += '<div class="panel aside-card" id="memoPanel"><div class="panel-head"><h3>个人便签' + infoTip('只给自己看的工作备注：不会进入周报、推进情况 DOCX、案件 Markdown 导出或对外文书。') + '</h3><span class="memo-saved" id="memoSaved">已保存</span></div>';
+  h += '<textarea class="memo-ta" id="caseMemo" placeholder="随手记：注意事项、沟通口径、待确认线索…（输入后自动保存）" oninput="onMemoInput(' + c.id + ')" onblur="saveCaseMemo(' + c.id + ', this.value)">' + esc(c.memo || '') + '</textarea>';
+  h += '<div class="aside-notice">仅本机保存 · 不进周报 / 推进情况 / Markdown 导出</div></div>';
+
   h += '<div class="panel aside-card"><div class="panel-head"><h3>办案人员</h3></div>';
   h += contactRowHTML(c, 'judge', '法官') + contactRowHTML(c, 'lawyer', '律师');
   h += '</div>';
@@ -5353,6 +5633,7 @@ function personHTML(){
   if(p.note) h += '<div class="hint" style="margin-top:8px">备注：' + esc(p.note) + '</div>';
   h += '</div><div class="d-actions"><button class="btn ghost" onclick="openPersonEdit(\'' + role + '\', \'' + p.id + '\')">编辑信息</button></div></div>';
 
+  h += callLogsHTML(role, p);
   h += '<div class="panel table-wrap">';
   if(!rel.length){
     h += '<div class="empty">暂时没有关联到案件。关联方式：在案件详情的“办案人员与联系方式”里把承办法官（或承办律师）填为“' + esc(p.name) + '”，或点右上角“编辑信息”修改本案人员。</div>';
@@ -5506,9 +5787,13 @@ async function delPerson(role, id){
   const rel = relatedCases(role, p.name);
   const msg = '删除' + (role === 'judge' ? '法官' : '律师') + '“' + p.name + '”？' + (rel.length ? '\n有 ' + rel.length + ' 件案件关联了 TA，删除后这些案件的详情页将不再显示其联系方式（案件里的姓名会保留）。' : '');
   if(!(await uiConfirm(msg, { title:'删除联系人', danger:true }))) return;
+  const pIdx = list.indexOf(p);
+  const snapPerson = { p: p, list: list.slice() };
   CONTACTS[role] = list.filter(x => x.id !== id);
   logOp('删除' + (role === 'judge' ? '法官' : '律师'), p.name + (rel.length ? '（' + rel.length + ' 件案件保留姓名）' : ''));
+  pushUndo('删除联系人', function(){ if(!CONTACTS[role].some(x => x.id === p.id)){ CONTACTS[role] = snapPerson.list.slice(); } return true; });
   render();
+  toastWithUndo('已删除联系人：' + p.name, 'info');
 }
 
 // 从案件进展文本自动识别承办法官 / 承办律师，只补空白栏位，不覆盖已填内容
@@ -5607,6 +5892,7 @@ function openCase(id, tab){
   state.ledgerMsg = '';
   state.caseFolder = null;
   state.caseId = id;
+  pushRecentCase(id);
   const tabArg = (typeof tab === 'string' && tab) ? tab : 'progress';
   state.caseTab = tabArg;
   state.caseMoreOpen = false;
@@ -5634,9 +5920,24 @@ function serializeCase(c){
     stage: c.stage, status: c.status, suggestionIgnored: c.suggestionIgnored || '',
     triggerIgnored: Array.isArray(c.triggerIgnored) ? c.triggerIgnored.slice() : [],
     entries: (c.entries || []).map(serializeEntry),
-    manualNodes: (c.manualNodes || []).map(n => ({ id: n.id, date: n.date, kind: n.kind || '其他', title: n.title || '' })),
+    manualNodes: (c.manualNodes || []).map(n => {
+      const o = { id: n.id, date: n.date, kind: n.kind || '其他', title: n.title || '' };
+      if(n.calcMeta && typeof n.calcMeta === 'object'){
+        const m = n.calcMeta;
+        o.calcMeta = {
+          start: m.start || '', days: +m.days || 0, unit: m.unit || 'day',
+          rawDueDate: m.rawDueDate || '', rollReasons: Array.isArray(m.rollReasons) ? m.rollReasons.slice() : [],
+          manualReason: m.manualReason || '', calcDueDate: m.calcDueDate || '', serviceMethodId: m.serviceMethodId || ''
+        };
+      }
+      return o;
+    }),
     triggers: (c.triggers || []).map(t => ({ id: t.id, type: t.type, date: t.date, method: t.method || '', time: t.time || '', location: t.location || '', note: t.note || '', source: t.source || 'manual', createdAt: t.createdAt || '' })),
-    deadlines: (c.deadlines || []).map(d => ({ id: d.id, ruleId: d.ruleId || '', name: d.name || '', triggerId: d.triggerId || '', baseDate: d.baseDate || '', calcDueDate: d.calcDueDate || '', dueDate: d.dueDate || '', manual: !!d.manual, manualDate: d.manualDate || '', confirmed: !!d.confirmed, draft: !!d.draft, status: d.status || 'pending', doneAt: d.doneAt || '', severity: d.severity || 'normal', basis: d.basis || '', note: d.note || '', createdAt: d.createdAt || '', updatedAt: d.updatedAt || '' }))
+    deadlines: (c.deadlines || []).map(d => ({ id: d.id, ruleId: d.ruleId || '', name: d.name || '', triggerId: d.triggerId || '', baseDate: d.baseDate || '', calcDueDate: d.calcDueDate || '', dueDate: d.dueDate || '', manual: !!d.manual, manualDate: d.manualDate || '', confirmed: !!d.confirmed, draft: !!d.draft, status: d.status || 'pending', doneAt: d.doneAt || '', severity: d.severity || 'normal', basis: d.basis || '', note: d.note || '', rawDueDate: d.rawDueDate || '', rollDays: d.rollDays || 0, rollReasons: Array.isArray(d.rollReasons) ? d.rollReasons.slice() : [], holidayDataMissing: !!d.holidayDataMissing, missingHolidayYear: d.missingHolidayYear || '', manualReason: d.manualReason || '', createdAt: d.createdAt || '', updatedAt: d.updatedAt || '' })),
+    pinned: !!c.pinned,
+    tags: Array.isArray(c.tags) ? c.tags.slice() : [],
+    priority: ['normal', 'important', 'urgent', 'critical'].indexOf(c.priority) >= 0 ? c.priority : 'normal',
+    memo: c.memo == null ? '' : String(c.memo)
   };
 }
 function serializePlan(p){
@@ -5874,10 +6175,21 @@ function addEntry(){
   }
   if(err) err.textContent = '';
   const date = (dt && dt.value) ? dt.value : todayISO();
-  insertEntryByDate(c, { eid:newEntryId(), date, dateText: fmtDot(date), text: text.replace(/\s+/g, ' ') });
+  const entry = { eid:newEntryId(), date, dateText: fmtDot(date), text: text.replace(/\s+/g, ' ') };
+  insertEntryByDate(c, entry);
   recalc(c);
-  logOp('添加进展', c.title + '：' + date.replace(/-/g,'.') + ' ' + text.replace(/\s+/g,' ').slice(0, 60));
+  clearTimeout(_draftTimers[draftKeyFor(c.id)]);
+  draftDel(draftKeyFor(c.id));
+  logOp('添加进展', c.title + '：' + date.replace(/-/g,'.') + ' ' + entry.text.slice(0, 60), { caseId: c.id });
+  pushUndo('添加进展', function(){
+    const cc = CASES.find(x => x.id === c.id);
+    if(!cc) return false;
+    const i = cc.entries.findIndex(x => x.eid === entry.eid);
+    if(i < 0) return false;
+    cc.entries.splice(i, 1); recalc(cc); return true;
+  });
   render();
+  toastWithUndo('已记录进展', 'ok');
 }
 
 // 进展纠错：修改 / 作废 / 恢复（作废记录不计入最近进展、提醒与导出，但保留可恢复）
@@ -5891,7 +6203,7 @@ function openEntryEdit(caseId, eid){
   if(!c || !e) return;
   let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(620px,100%)">';
   h += '<h3>修改进展记录</h3><div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(c.yg + ' 诉 ' + c.bg) + '</div>';
-  h += '<div class="form"><div class="field"><label>日期</label><input type="date" id="en_date" value="' + esc(e.date) + '"></div><div class="field"><label>来源</label><input value="' + (e.source === 'plan' ? '来自周计划（修改后仍与该计划关联）' : '手工记录') + '" disabled></div>';
+  h += '<div class="form"><div class="field"><label>日期</label><input type="date" id="en_date" value="' + esc(e.date) + '">' + quickDateChipsHTML('en_date') + '</div><div class="field"><label>来源</label><input value="' + (e.source === 'plan' ? '来自周计划（修改后仍与该计划关联）' : '手工记录') + '" disabled></div>';
   h += '<div class="field span2"><label>进展内容 *</label><textarea id="en_text" style="min-height:110px">' + esc(e.text) + '</textarea></div></div>';
   h += '<div class="hint" style="margin-top:8px;line-height:1.7">修改会保留为同一条记录并打上“已更正”标记；如果是误录、不想保留，请点进展条目上的“作废”。</div>';
   h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="saveEntryEdit(' + caseId + ', \'' + eid + '\')">保存修改</button></div></div></div>';
@@ -5909,15 +6221,28 @@ function saveEntryEdit(caseId, eid){
   const date = (dt && dt.value) ? dt.value : e.date;
   if(!text){ if(err) err.textContent = '进展内容不能为空'; return; }
   const old = e.text;
+  const oldDate = e.date, oldDateText = e.dateText, oldEdited = !!e.edited;
   e.date = date;
   e.dateText = fmtDot(date);
   e.text = text;
   e.edited = true;
   c.entries.sort((a, b) => a.date.localeCompare(b.date));
   recalc(c);
-  logOp('修改进展', c.title + '：' + old.slice(0, 30) + ' → ' + text.slice(0, 40));
+  const diff = [];
+  if(oldDate !== date) diff.push({ field: 'date', label: '进展日期', before: fmtDot(oldDate), after: fmtDot(date) });
+  if(old !== text) diff.push({ field: 'text', label: '进展内容', before: old, after: text });
+  logOp('修改进展', c.title + '：' + old.slice(0, 30) + ' → ' + text.slice(0, 40), { caseId: c.id, diff: diff });
+  pushUndo('修改进展', function(){
+    const cc = CASES.find(x => x.id === caseId), ee = cc ? cc.entries.find(x => x.eid === eid) : null;
+    if(!ee) return false;
+    ee.date = oldDate; ee.dateText = oldDateText; ee.text = old; ee.edited = oldEdited;
+    if(cc) cc.entries.sort((a, b) => a.date.localeCompare(b.date));
+    recalc(cc);
+    return true;
+  });
   closeModal();
   render();
+  toastWithUndo('已保存修改', 'ok');
 }
 async function voidEntry(caseId, eid){
   const { c, e } = findEntry(caseId, eid);
@@ -5930,8 +6255,17 @@ async function voidEntry(caseId, eid){
     if(p) p.synced = c.entries.some(x => x.planId === p.id && !x.voided);
   }
   recalc(c);
-  logOp('作废进展', c.title + '：' + e.dateText + ' ' + e.text.slice(0, 50));
+  logOp('作废进展', c.title + '：' + e.dateText + ' ' + e.text.slice(0, 50), { caseId: c.id });
+  pushUndo('作废进展', function(){
+    const r = findEntry(caseId, eid);
+    if(!r.c || !r.e) return false;
+    r.e.voided = false; r.e.voidedAt = '';
+    if(r.e.planId){ const pp = findPlan(r.e.planId); if(pp) pp.synced = r.c.entries.some(x => x.planId === pp.id && !x.voided); }
+    recalc(r.c);
+    return true;
+  });
   render();
+  toastWithUndo('已作废该条进展', 'info');
 }
 function restoreEntry(caseId, eid){
   const { c, e } = findEntry(caseId, eid);
@@ -5964,26 +6298,41 @@ function ignoreStageSuggestion(caseId){
   render();
 }
 // 手动关键节点（开庭 / 质证 / 期限 / 其他），与自动识别节点一起进入日历、提醒与导出
+// v1.3.0：期限自动算全面改调 DeadlineCore.computeSimpleDeadline（与规则引擎同一套起算 / 顺延逻辑）
+const NODE_CALC_PRESETS = [
+  ['civil_appeal_judgment', '民事判决上诉期（15 日）', 15, 'day'],
+  ['civil_appeal_ruling', '民事裁定上诉期（10 日）', 10, 'day'],
+  ['criminal_appeal_judgment', '刑事判决上诉期（10 日）', 10, 'day'],
+  ['criminal_appeal_ruling', '刑事裁定上诉期（5 日）', 5, 'day'],
+  ['admin_appeal_judgment', '行政判决上诉期（15 日）', 15, 'day'],
+  ['admin_appeal_ruling', '行政裁定上诉期（10 日）', 10, 'day'],
+  ['custom', '自定义期限（自然日 / 工作日 / 月 / 年）', 0, 'day']
+];
+const NODE_CALC_UNIT_LABEL = { day: '自然日', working_day: '工作日', month: '月', year: '年' };
+function nodeCalcPreset(id){
+  return NODE_CALC_PRESETS.find(x => x[0] === id) || NODE_CALC_PRESETS[0];
+}
 function openNodeModal(caseId){
   const c = CASES.find(x => x.id === caseId);
   if(!c) return;
-  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(560px,100%)">';
+  window.__nodeCalc = null;
+  const methods = deadlineRulesData().serviceMethods || [];
+  const methodOpts = '<option value="">不适用（收到/送达当日直接起算）</option>' + methods.map(m => '<option value="' + esc(m.id) + '"' + (m.id === 'announce' ? ' title="' + esc(m.note || '') + '"' : '') + '>' + esc(m.name) + (m.prependDays ? '（+' + m.prependDays + '日）' : '') + '</option>').join('');
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(640px,100%)">';
   h += '<h3>添加关键节点</h3><div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(c.yg + ' 诉 ' + c.bg) + '</div>';
-  h += '<div class="calc-box"><div class="hint" style="line-height:1.7">期限自动算：起始日不计入，末日遇周六日顺延；遇法定节假日/调休请再核对（以法院口径为准）。</div>';
+  h += '<div class="calc-box"><div class="hint" style="line-height:1.7">期限自动算与规则引擎同一套逻辑：期间开始的日不计入；末日遇周六日或法定节假日按 <code>rules-data.js</code> 节假日表顺延。</div>';
   h += '<div class="calc-row"><select id="calc_type" onchange="calcSyncDays()">'
-    + '<option value="15|民事判决上诉期">民事判决上诉期（15 日）</option>'
-    + '<option value="10|民事裁定上诉期">民事裁定上诉期（10 日）</option>'
-    + '<option value="10|刑事判决上诉期">刑事判决上诉期（10 日）</option>'
-    + '<option value="5|刑事裁定上诉期">刑事裁定上诉期（5 日）</option>'
-    + '<option value="15|行政判决上诉期">行政判决上诉期（15 日）</option>'
-    + '<option value="10|行政裁定上诉期">行政裁定上诉期（10 日）</option>'
-    + '<option value="custom|自定义期限（如举证期限）">自定义期限（如举证期限）</option>'
-    + '</select><span class="hint">天数</span><input type="number" id="calc_days" value="15" min="1" max="365" oninput="calcUpdatePreview()"><label class="hint" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="calc_skipWeekend" checked style="margin:0" onchange="calcUpdatePreview()">末日遇周末顺延</label></div>';
-  h += '<div class="calc-row"><span class="hint">起算日（如文书送达/收到之日）</span><input type="date" id="calc_start" value="' + todayISO() + '" onchange="calcUpdatePreview()"><button class="btn ghost" type="button" style="height:34px;padding:0 12px" onclick="applyCalcToNode()">计算并填入下方日期</button></div>';
-  h += '<div class="calc-tip" id="calc_preview"></div></div>';
-  h += '<div class="form"><div class="field"><label>日期 *</label><input type="date" id="nd_date" value="' + todayISO() + '"></div>';
+    + NODE_CALC_PRESETS.map(p => '<option value="' + p[0] + '">' + esc(p[1]) + '</option>').join('')
+    + '</select><span class="hint">期数</span><input type="number" id="calc_days" value="15" min="1" max="3650" oninput="calcUpdatePreview()" style="width:76px">'
+    + '<select id="calc_unit" onchange="calcUpdatePreview()">' + Object.keys(NODE_CALC_UNIT_LABEL).map(u => '<option value="' + u + '">' + NODE_CALC_UNIT_LABEL[u] + '</option>').join('') + '</select></div>';
+  h += '<div class="calc-row"><span class="hint">起算日（如文书送达/收到之日）</span><input type="date" id="calc_start" value="' + todayISO() + '" onchange="calcUpdatePreview()"></div>' + quickDateChipsHTML('calc_start');
+  h += '<div class="calc-row"><span class="hint">送达方式</span><select id="calc_method" onchange="calcUpdatePreview()">' + methodOpts + '</select></div>';
+  h += '<div class="calc-row" style="margin-top:2px"><button class="btn ghost" type="button" style="height:34px;padding:0 12px" onclick="applyCalcToNode()">计算并填入下方日期</button></div>';
+  h += '<div class="calc-tip" id="calc_preview" style="line-height:1.8"></div></div>';
+  h += '<div class="form" style="margin-top:12px"><div class="field"><label>日期 *</label><input type="date" id="nd_date" value="' + todayISO() + '" onchange="onNodeDateChanged()" oninput="onNodeDateChanged()">' + quickDateChipsHTML('nd_date') + '</div>';
   h += '<div class="field"><label>类型</label><select id="nd_kind"><option value="开庭">开庭</option><option value="质证">质证</option><option value="期限" selected>期限（上诉期/举证期/付款期等）</option><option value="其他">其他</option></select></div>';
-  h += '<div class="field span2"><label>说明 *</label><input id="nd_title" placeholder="如：上诉期最后一日 / 举证期限届满 / 续冻材料提交截止"></div></div>';
+  h += '<div class="field span2"><label>说明 *</label><input id="nd_title" placeholder="如：上诉期最后一日 / 举证期限届满 / 续冻材料提交截止"></div>';
+  h += '<div class="field span2" id="nd_reason_wrap" style="display:none"><label>修正原因（手动改过自动算出的日期，建议记录）</label><input id="nd_reason" placeholder="如：法院书面通知顺延 / 送达回证日期与预估不同"></div></div>';
   h += '<div class="hint" style="margin-top:8px;line-height:1.7">手动节点会进入节点日历与工作台提醒；自动识别的节点仍建议逐条核对。</div>';
   h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="saveNode(' + caseId + ')">保存</button></div></div></div>';
   mountModal(h);
@@ -5994,9 +6343,13 @@ function openNodeModal(caseId){
 function calcSyncDays(){
   const sel = document.getElementById('calc_type');
   const daysEl = document.getElementById('calc_days');
+  const unitEl = document.getElementById('calc_unit');
   if(!sel || !daysEl) return;
-  const first = sel.value.split('|')[0];
-  if(first !== 'custom') daysEl.value = first;
+  const p = nodeCalcPreset(sel.value);
+  if(p[0] !== 'custom'){
+    daysEl.value = p[2];
+    if(unitEl) unitEl.value = p[3];
+  }
   calcUpdatePreview();
 }
 function calcUpdatePreview(){
@@ -6004,39 +6357,62 @@ function calcUpdatePreview(){
   if(!box) return;
   const sel = document.getElementById('calc_type');
   const daysEl = document.getElementById('calc_days');
+  const unitEl = document.getElementById('calc_unit');
   const startEl = document.getElementById('calc_start');
-  const skipEl = document.getElementById('calc_skipWeekend');
+  const methodEl = document.getElementById('calc_method');
   if(!sel || !daysEl || !startEl) return;
-  const parts = sel.value.split('|');
-  const days = parseInt(daysEl.value, 10);
-  const name = parts[0] === 'custom' ? '举证/指定期限' : parts[1];
+  const n = parseInt(daysEl.value, 10);
+  const unit = (unitEl && unitEl.value) || 'day';
   const start = startEl.value;
-  window.__calcResult = null;
-  if(!start || !days || days < 1 || days > 365){ box.textContent = '请选择起算日并填写 1–365 天'; return; }
-  let d = addDaysStr(start, days);
-  let extra = 0;
-  if(skipEl && skipEl.checked){
-    for(let i = 0; i < 10; i++){
-      const wd = new Date(d + 'T00:00:00').getDay();
-      if(wd === 6 || wd === 0){ d = addDaysStr(d, 1); extra++; } else break;
-    }
+  const method = methodEl ? methodEl.value : '';
+  const preset = nodeCalcPreset(sel.value);
+  const name = preset[0] === 'custom' ? ('自定义期限（' + n + (NODE_CALC_UNIT_LABEL[unit] || '日') + '）') : preset[1].replace(/（.*$/, '');
+  window.__nodeCalc = null;
+  if(!start || !n || n < 1 || n > 3650){ box.innerHTML = '<span class="hint">请选择起算日并填写 1–3650 的期数</span>'; return; }
+  const r = DeadlineCore.computeSimpleDeadline({ start: start, n: n, unit: unit, countFrom: 'next_day', roll: 'forward', serviceMethodId: method }, { index: holidayIndex(), serviceMethods: deadlineRulesData().serviceMethods || [] });
+  if(r.needInput){ box.innerHTML = '<span class="hint">无法推算，请核对起算日与期数</span>'; return; }
+  window.__nodeCalc = {
+    start: start, days: n, unit: unit, method: method, baseDate: r.baseDate,
+    rawDueDate: r.rawDueDate || r.calcDueDate, calcDate: r.calcDueDate,
+    rollDays: r.rollDays || 0, rollReasons: r.rollReasons || [],
+    holidayDataMissing: !!r.holidayDataMissing, missingHolidayYear: r.missingHolidayYear || '', name: name
+  };
+  const why = (r.rollReasons && r.rollReasons.length) ? r.rollReasons.join('；') : '无需顺延';
+  let pv = '<div class="calc-flow" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">';
+  pv += '<span>起算日 <b>' + fmtDot(r.baseDate) + '</b></span><span style="color:var(--faint)">→</span>';
+  pv += '<span>原始截止日 <b>' + fmtDot(r.rawDueDate || r.calcDueDate) + '</b></span><span style="color:var(--faint)">→</span>';
+  pv += '<span>顺延原因 <b>' + esc(why) + '</b>' + (r.rollDays ? '（顺延 ' + r.rollDays + ' 天）' : '') + '</span><span style="color:var(--faint)">→</span>';
+  pv += '<span>最终截止日 <b style="color:var(--primary)">' + fmtDot(r.calcDueDate) + '</b></span></div>';
+  if(method){
+    const m = serviceMethodById(method);
+    if(m && +m.prependDays) pv += '<div class="hint" style="margin-top:4px">已按送达方式「' + esc(m.name) + '」预加 ' + m.prependDays + ' 日（视为送达日 ' + fmtDot(r.baseDate) + '）</div>';
   }
-  window.__calcResult = { date: d, name: name, days: days, start: start };
-  box.textContent = '预计截止日：' + fmtDot(d) + '（' + name + ' ' + days + ' 日，起算日 ' + fmtDot(start) + ' 不计入' + (extra ? '，遇周末顺延 ' + extra + ' 天' : '') + '；遇法定节假日调休请以法院口径为准）';
+  if(r.holidayDataMissing) pv += '<div style="margin-top:6px"><span class="warn-badge">⚠ 缺少 ' + esc(r.missingHolidayYear || '') + ' 年节假日数据，仅按周末顺延，请人工复核</span></div>';
+  box.innerHTML = pv;
+}
+function onNodeDateChanged(){
+  const dateEl = document.getElementById('nd_date');
+  const wrap = document.getElementById('nd_reason_wrap');
+  if(!dateEl || !wrap) return;
+  const calc = window.__nodeCalc;
+  const differ = !!(calc && dateEl.value && dateEl.value !== calc.calcDate);
+  wrap.style.display = differ ? '' : 'none';
+  if(!differ){ const r = document.getElementById('nd_reason'); if(r) r.value = ''; }
 }
 function applyCalcToNode(){
   calcUpdatePreview();
-  const r = window.__calcResult;
+  const r = window.__nodeCalc;
   const err = document.getElementById('m_err');
-  if(!r){ if(err) err.textContent = '请先选择起算日并填写有效天数'; return; }
+  if(!r){ if(err) err.textContent = '请先选择起算日并填写有效期数'; return; }
   const dateEl = document.getElementById('nd_date');
   const titleEl = document.getElementById('nd_title');
   const kindEl = document.getElementById('nd_kind');
-  if(dateEl) dateEl.value = r.date;
-  if(titleEl) titleEl.value = r.name + '届满（起算 ' + fmtDot(r.start) + '，' + r.days + ' 日）';
+  if(dateEl) dateEl.value = r.calcDate;
+  if(titleEl) titleEl.value = r.name + '届满（起算 ' + fmtDot(r.start) + '，' + r.days + ' ' + (NODE_CALC_UNIT_LABEL[r.unit] || '日') + '）';
   if(kindEl) kindEl.value = '期限';
+  onNodeDateChanged();
   const box = document.getElementById('calc_preview');
-  if(box) box.textContent = '已把截止日 ' + fmtDot(r.date) + ' 填入下方日期；请核对后点“保存”。';
+  if(box && !box.querySelector('.calc-flow')) box.innerHTML = '已把最终截止日 ' + fmtDot(r.calcDate) + ' 填入下方日期；请核对后点“保存”。';
 }
 function saveNode(caseId){
   const c = CASES.find(x => x.id === caseId);
@@ -6044,14 +6420,37 @@ function saveNode(caseId){
   const dateEl = document.getElementById('nd_date');
   const kindEl = document.getElementById('nd_kind');
   const titleEl = document.getElementById('nd_title');
+  const reasonEl = document.getElementById('nd_reason');
   const err = document.getElementById('m_err');
   const date = dateEl ? dateEl.value : '';
   const title = titleEl ? titleEl.value.trim() : '';
   if(!date){ if(err) err.textContent = '请选择日期'; return; }
   if(!title){ if(err) err.textContent = '请填写节点说明'; return; }
-  c.manualNodes.push({ id: 'n' + Date.now().toString(36) + Math.floor(Math.random() * 1000), date, kind: (kindEl && kindEl.value) || '其他', title });
+  const node = { id: 'n' + Date.now().toString(36) + Math.floor(Math.random() * 1000), date, kind: (kindEl && kindEl.value) || '其他', title };
+  const calc = window.__nodeCalc;
+  let metaNote = '';
+  if(calc){
+    const manualReason = (reasonEl && reasonEl.value || '').trim();
+    node.calcMeta = {
+      start: calc.start, days: calc.days, unit: calc.unit,
+      rawDueDate: calc.rawDueDate || '', rollReasons: (calc.rollReasons || []).slice(),
+      manualReason: manualReason, calcDueDate: calc.calcDate, serviceMethodId: calc.method || ''
+    };
+    if(date !== calc.calcDate) metaNote = '（自动算 ' + fmtDot(calc.calcDate) + (manualReason ? '，手动修正：' + manualReason : '，手动修正') + '）';
+    else metaNote = '（自动算 ' + fmtDot(calc.calcDate) + '）';
+  }
+  c.manualNodes = c.manualNodes || [];
+  c.manualNodes.push(node);
   recalc(c);
-  logOp('添加关键节点', c.title + '：' + fmtDot(date) + ' ' + (kindEl ? kindEl.value : '') + ' ' + title);
+  logOp('添加关键节点', c.title + '：' + fmtDot(date) + ' ' + node.kind + ' ' + title + metaNote, { caseId: c.id });
+  pushUndo('添加关键节点', function(){
+    const cc = CASES.find(x => x.id === caseId);
+    if(!cc) return false;
+    const i = (cc.manualNodes || []).findIndex(x => x.id === node.id);
+    if(i < 0) return false;
+    cc.manualNodes.splice(i, 1); recalc(cc); return true;
+  });
+  window.__nodeCalc = null;
   closeModal();
   render();
 }
@@ -6063,8 +6462,10 @@ async function delNode(caseId, nodeId){
   if(!(await uiConfirm('删除手动节点“' + fmtDot(n.date) + ' ' + n.kind + ' ' + n.title + '”？', { title:'删除手动节点', danger:true }))) return;
   c.manualNodes = c.manualNodes.filter(x => x.id !== nodeId);
   recalc(c);
-  logOp('删除关键节点', c.title + '：' + fmtDot(n.date) + ' ' + n.title);
+  logOp('删除关键节点', c.title + '：' + fmtDot(n.date) + ' ' + n.title, { caseId: c.id });
+  pushUndo('删除关键节点', function(){ const cc = CASES.find(x => x.id === caseId); if(!cc) return false; cc.manualNodes.push(n); recalc(cc); return true; });
   render();
+  toastWithUndo('已删除手动节点', 'info');
 }
 
 // ===== v1.2.0 关键节点来源：点击节点 → 来源弹窗（进展原文 / 手动节点 / 规则期限 / 触发事件），可定位到案件详情 =====
@@ -6209,7 +6610,8 @@ function planTagsHTML(p, curWeek, inDetail){
     else tags += '<span class="tag">计划 ' + fmtDot(p.due) + '</span>';
   }
   if(p.done) tags += '<span class="tag ok">完成于 ' + fmtDot(p.doneAt || state.today) + '</span>' + (p.synced ? '<span class="tag src">已记入进展</span>' : '');
-  if(p.carry) tags += '<span class="tag">顺延 ' + p.carry + ' 次</span>';
+  if(p.carry >= 3) tags += '<span class="tag hot" title="该事项已连续顺延 ' + p.carry + ' 次，请优先安排">重点关注 · 已顺延 ' + p.carry + ' 次</span>';
+  else if(p.carry) tags += '<span class="tag">顺延 ' + p.carry + ' 次</span>';
   return tags;
 }
 
@@ -6273,11 +6675,14 @@ async function togglePlanDone(id, checked){
     if(p.caseId != null && c){
       openCompleteModal(id);
     } else {
+      const prev = { done: !!p.done, doneAt: p.doneAt || null, result: p.result || '' };
       p.done = true;
       p.doneAt = state.today;
       if(!p.result) p.result = p.text;
       logOp('完成计划（事务）', p.text.slice(0, 60));
+      pushUndo('完成计划', function(){ const pp = findPlan(id); if(!pp) return false; pp.done = prev.done; pp.doneAt = prev.doneAt; pp.result = prev.result; return true; });
       render();
+      toastWithUndo('已完成计划事项', 'ok');
     }
   } else {
     const linked = (c && c.entries ? c.entries.filter(e => e.planId === p.id && !e.voided) : []);
@@ -6289,11 +6694,22 @@ async function togglePlanDone(id, checked){
       for(const e of linked){ e.voided = true; e.voidedAt = todayISO(); }
       if(c) recalc(c);
     }
+    const prevU = { done: !!p.done, doneAt: p.doneAt || null, synced: !!p.synced };
+    const voidedIds = linked.map(e => e.eid);
     p.done = false;
     p.doneAt = null;
     p.synced = false;
     logOp('取消完成计划', p.text.slice(0, 50) + (linked.length ? '（同时作废 ' + linked.length + ' 条进展）' : ''));
+    pushUndo('取消完成计划', function(){
+      const pp = findPlan(id); const cc = caseOfPlan(pp || {});
+      if(!pp) return false;
+      pp.done = prevU.done; pp.doneAt = prevU.doneAt; pp.synced = prevU.synced;
+      if(cc) for(const e of (cc.entries || [])) if(voidedIds.indexOf(e.eid) >= 0){ e.voided = false; e.voidedAt = ''; }
+      if(cc) recalc(cc);
+      return true;
+    });
     render();
+    toastWithUndo('已取消完成并恢复为未完成', 'info');
   }
 }
 
@@ -6317,6 +6733,8 @@ function confirmComplete(id){
   const p = findPlan(id);
   if(!p) return;
   const c = caseOfPlan(p);
+  const prevP = { done: !!p.done, doneAt: p.doneAt || null, result: p.result || '', synced: !!p.synced };
+  let insertedEntryId = '';
   const ta = document.getElementById('c_result');
   const syncEl = document.getElementById('c_sync');
   const err = document.getElementById('m_err');
@@ -6332,17 +6750,36 @@ function confirmComplete(id){
   if(sync && c){
     const entry = { eid:newEntryId(), date:p.doneAt, dateText: fmtDot(p.doneAt), text: result.replace(/\s+/g, ' '), source:'plan', planId:p.id };
     insertEntryByDate(c, entry);
+    insertedEntryId = entry.eid;
     recalc(c);
     p.synced = true;
   }
-  logOp('完成计划', p.text.slice(0, 50) + (sync && c ? '（已记入进展：' + result.replace(/\s+/g,' ').slice(0, 40) + '）' : '（未记入进展）'));
+  logOp('完成计划', p.text.slice(0, 50) + (sync && c ? '（已记入进展：' + result.replace(/\s+/g,' ').slice(0, 40) + '）' : '（未记入进展）'), { caseId: c ? c.id : undefined });
+  pushUndo('完成计划', function(){
+    const pp = findPlan(id);
+    if(!pp) return false;
+    pp.done = prevP.done; pp.doneAt = prevP.doneAt; pp.result = prevP.result; pp.synced = prevP.synced;
+    if(c && insertedEntryId){
+      const i = c.entries.findIndex(e => e.eid === insertedEntryId);
+      if(i > -1) c.entries.splice(i, 1);
+      recalc(c);
+    }
+    return true;
+  });
   closeModal();
   render();
+  toastWithUndo('已完成计划事项', 'ok');
 }
 
 function delPlan(id){
   const i = PLAN.findIndex(x => x.id === id);
-  if(i > -1){ const p = PLAN[i]; PLAN.splice(i, 1); logOp('删除计划事项', p.text.slice(0, 60)); render(); }
+  if(i > -1){
+    const p = PLAN[i]; PLAN.splice(i, 1);
+    logOp('删除计划事项', p.text.slice(0, 60), { caseId: p.caseId != null ? p.caseId : undefined });
+    pushUndo('删除计划事项', function(){ if(!PLAN.some(x => x.id === p.id)) PLAN.splice(Math.min(i, PLAN.length), 0, p); return true; });
+    render();
+    toastWithUndo('已删除计划事项', 'info');
+  }
 }
 
 function shiftPlanWeek(n){
@@ -6407,10 +6844,13 @@ function savePlan(){
   }
   const cv = gt('pl_case');
   const due = gt('pl_due') || '';
-  PLAN.push({ id:newPlanId(), caseId: cv ? +cv : null, text, week: state.planWeek, due, done:false, doneAt:null, synced:false, result:'', carry:0 });
-  logOp('新增计划事项', text.slice(0, 60));
+  const newPlan = { id:newPlanId(), caseId: cv ? +cv : null, text, week: state.planWeek, due, done:false, doneAt:null, synced:false, result:'', carry:0 };
+  PLAN.push(newPlan);
+  logOp('新增计划事项', text.slice(0, 60), { caseId: newPlan.caseId != null ? newPlan.caseId : undefined });
+  pushUndo('新增计划事项', function(){ const i = PLAN.findIndex(x => x.id === newPlan.id); if(i < 0) return false; PLAN.splice(i, 1); return true; });
   closeModal();
   render();
+  toastWithUndo('已新增计划事项', 'ok');
 }
 
 function dayOptionsForItem(p, week){
@@ -6526,7 +6966,7 @@ function renderPlanSchedulePicker(){
   if(pk.hint) h += '<div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(pk.hint) + '</div>';
   h += '<div class="picker-quick"><button class="mini-btn" type="button" onclick="pickerQuickWeek(0)">本周</button><button class="mini-btn" type="button" onclick="pickerQuickWeek(1)">下周</button><button class="mini-btn" type="button" onclick="pickerQuickWeek(2)">下下周</button></div>';
   h += '<div class="picker-weekbar"><button class="wk-btn" type="button" onclick="pickerShiftWeek(-1)" title="上一周">‹</button><span class="wk-label">' + pickerWeekLabel(pk.week) + '</span><button class="wk-btn" type="button" onclick="pickerShiftWeek(1)" title="下一周">›</button></div>';
-  h += '<div class="form"><div class="field"><label>目标周（也可直接点某一天，归到它所在的周）</label><input type="date" id="pk_week" value="' + esc(pk.week) + '" onchange="pickerSetWeekFromDate(this.value)"></div>';
+  h += '<div class="form"><div class="field"><label>目标周（也可直接点某一天，归到它所在的周）</label><input type="date" id="pk_week" value="' + esc(pk.week) + '" onchange="pickerSetWeekFromDate(this.value)">' + quickDateChipsHTML('pk_week') + '</div>';
   h += '<div class="field"><label>具体日期（可选）</label><select id="pk_due" onchange="pickerSetDue(this.value)"><option value="">不指定日期（只排到这一周）</option>' + weekOpts + '</select></div></div>';
   h += '<div class="picker-preview" id="pk_preview">' + pickerPreviewText() + '</div>';
   h += '<div class="modal-actions"><button class="btn ghost" type="button" onclick="closeSchedulePicker()">取消</button><button class="btn" type="button" onclick="pickerConfirm()">确定</button></div></div></div>';
@@ -6588,7 +7028,8 @@ function planRowHTML(p, curWeek, showDateSelect){
     meta += '<span class="tag ok">完成于 ' + fmtDot(p.doneAt || state.today) + '</span>' + (p.synced ? '<span class="tag src">已记入进展</span>' : '') + (p.carry ? '<span class="tag">顺延 ' + p.carry + ' 次</span>' : '');
   } else {
     if(p.due && p.due < state.today) meta += '<span class="tag over">逾期 ' + diffDays(p.due, state.today) + ' 天</span>';
-    if(p.carry) meta += '<span class="tag">顺延 ' + p.carry + ' 次</span>';
+    if(p.carry >= 3) meta += '<span class="tag hot" title="该事项已连续顺延 ' + p.carry + ' 次，请优先安排">重点关注 · 已顺延 ' + p.carry + ' 次</span>';
+    else if(p.carry) meta += '<span class="tag">顺延 ' + p.carry + ' 次</span>';
     if(p.srcMonthId) meta += '<span class="tag">来自月计划</span>';
   }
   const sel = (state.planSel || []).indexOf(p.id) > -1;
@@ -6614,9 +7055,9 @@ function planHTML(){
   state.planSel = (state.planSel || []).filter(id => selValid.has(id));
   const selN = state.planSel.length;
   const allSel = undone.length > 0 && selN === undone.length;
-  const overdue = undone.filter(p => p.due && p.due < state.today).sort((a, b) => a.due.localeCompare(b.due));
+  const overdue = undone.filter(p => p.due && p.due < state.today).sort((a, b) => (b.carry >= 3 ? 1 : 0) - (a.carry >= 3 ? 1 : 0) || a.due.localeCompare(b.due));
   const overdueIds = new Set(overdue.map(p => p.id));
-  const undated = undone.filter(p => !p.due).sort((a, b) => (a.caseId || 9999) - (b.caseId || 9999));
+  const undated = undone.filter(p => !p.due).sort((a, b) => (b.carry >= 3 ? 1 : 0) - (a.carry >= 3 ? 1 : 0) || (a.caseId || 9999) - (b.caseId || 9999));
   const weekEnd = addDaysStr(week, 6);
   const stray = undone.filter(p => p.due && (p.due < week || p.due > weekEnd) && !overdueIds.has(p.id));
 
@@ -6670,7 +7111,7 @@ function planHTML(){
     if(undone.length){
       for(let i = 0; i < 7; i++){
         const ds = addDaysStr(week, i);
-        const list = undone.filter(p => p.due === ds && !overdueIds.has(p.id));
+        const list = undone.filter(p => p.due === ds && !overdueIds.has(p.id)).sort((a, b) => (b.carry >= 3 ? 1 : 0) - (a.carry >= 3 ? 1 : 0) || (a.caseId || 9999) - (b.caseId || 9999));
         if(i >= 5 && !list.length) continue;
         if(!list.length){
           h += '<div class="plan-group plan-empty"><div class="plan-group-head">' + WEEKDAY_ALL[i] + ' · ' + fmtMD(ds) + (ds === state.today ? '<em class="today-tag">今天</em>' : '') + '<span class="cnt">无安排</span></div></div>';
@@ -7570,7 +8011,8 @@ async function refreshClient(){
 function openEdit(id){
   const c = id ? CASES.find(x => x.id === id) : null;
   const isNew = !c;
-  const v = c || { yg:'', bg:'', ay:'', wf:'原告', bd:'', gx:'', la:'', sf:'', bz:'', pj:'', ah:'', jg:'', ls:'', stage:'立案准备', status:'在办', lx:'', cx:'', js:'' };
+  const v = c || { yg:'', bg:'', ay:'', wf:'原告', bd:'', gx:'', la:'', sf:'', bz:'', pj:'', ah:'', jg:'', ls:'', stage:'立案准备', status:'在办', lx:'', cx:'', js:'', priority:'normal', tags:[] };
+  window.__editTags = Array.isArray(v.tags) ? v.tags.slice() : [];
   const causeList = Array.from(new Set(CAUSES.concat(CASES.map(x => x.ay).filter(Boolean), v.ay ? [v.ay] : []))).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
   const judgeNames = Array.from(new Set(CONTACTS.judge.map(p => p.name).concat(CASES.map(x => x.jg).filter(Boolean))));
   const lawyerNames = Array.from(new Set(CONTACTS.lawyer.map(p => p.name).concat(CASES.map(x => x.ls).filter(Boolean))));
@@ -7598,9 +8040,11 @@ function openEdit(id){
   h += '<div class="field"><label>承办律师</label><input id="e_ls" list="lawyerList" value="' + esc(v.ls) + '" placeholder="从通讯录选或直接输入"><datalist id="lawyerList">' + lawyerNames.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>';
   h += '<div class="field"><label>当前阶段</label><select id="e_stage">' + stageOpts + '</select></div>';
   h += '<div class="field"><label>状态</label><select id="e_status" onchange="if(this.value===\'已结案\'){document.getElementById(\'e_stage\').value=\'已结案\'}">' + statusOpts + '</select></div>';
+  h += '<div class="field"><label>重要程度</label><select id="e_priority">' + PRIORITY_ORDER.map(p => '<option value="' + p + '"' + ((v.priority || 'normal') === p ? ' selected' : '') + '>' + priorityLabel(p) + '</option>').join('') + '</select></div>';
   h += '<div class="field"><label>案件类型</label><select id="e_lx">' + lxList.map(x => '<option value="' + esc(x) + '"' + ((v.lx || '') === x ? ' selected' : '') + '>' + (x ? esc(x) : '未填') + '</option>').join('') + '</select></div>';
   h += '<div class="field"><label>审理程序</label><select id="e_cx">' + cxList.map(x => '<option value="' + esc(x) + '"' + ((v.cx || '') === x ? ' selected' : '') + '>' + (x ? esc(x) : '未填') + '</option>').join('') + '</select></div>';
   h += '<div class="field"><label>结案日（统计用，可选）</label><input type="date" id="e_js" value="' + esc(v.js || '') + '"></div>';
+  h += '<div class="field span2"><label>案件标签 <span class="hint" style="font-weight:400">点击切换，可新增自定义标签</span></label><div id="editTagsBox" style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:4px">' + editTagsChipsHTML() + '</div><div style="display:flex;gap:6px"><input id="e_newtag" placeholder="新增标签，如：再审案件（回车添加）" maxlength="12" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();editTagAdd()}"><button type="button" class="mini-btn" onclick="editTagAdd()">添加标签</button></div></div>';
   h += '<div class="field span2"><label>备注</label><input id="e_bz" value="' + esc(v.bz) + '" placeholder="如：已结案"></div>';
   h += '<div class="field span2"><label>判决 / 调解结果</label><textarea id="e_pj">' + esc(v.pj) + '</textarea></div>';
   h += '</div><div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="saveEdit(' + (isNew ? 'null' : c.id) + ')">保存</button></div></div></div>';
@@ -7666,28 +8110,44 @@ function saveEdit(id){
   if(status === '已结案') stage = '已结案';
   const vals = { yg, bg, ay:g1('ay'), ah:g1('ah'), jg:g1('jg'), ls:g1('ls'), wf:g1('wf'), bd:g1('bd'), gx:g1('gx'), la:g('la'), bz:g1('bz'), pj:g('pj'), lx:g('lx'), cx:g('cx'), js:g('js') };
   if(vals.ay) registerCause(vals.ay);
+  const newTags = Array.isArray(window.__editTags) ? window.__editTags.slice() : [];
+  const newPriority = PRIORITY_ORDER.indexOf(g('priority')) >= 0 ? g('priority') : 'normal';
+  window.__editTags = [];
   if(id == null){
     const nid = nextCaseId();
-    const nc = Object.assign({ id:nid, row:'新增', m:'手工新增', entries:[], manualNodes:[], triggers:[], deadlines:[], fee: normalizeFee({}), folder:'', suggestionIgnored:'', jz:'', stage, status }, vals);
+    const nc = Object.assign({ id:nid, row:'新增', m:'手工新增', entries:[], manualNodes:[], triggers:[], deadlines:[], fee: normalizeFee({}), folder:'', suggestionIgnored:'', jz:'', stage, status, pinned: false, tags: newTags, priority: newPriority, memo: '' }, vals);
     if(nc.status === '已结案' && !nc.js) nc.js = todayISO();
     nc.title = nc.yg + ' 诉 ' + nc.bg;
     recalc(nc);
     CASES.push(nc);
-    logOp('新建案件', nc.title + (nc.ay ? '（' + nc.ay + '）' : ''));
+    logOp('新建案件', nc.title + (nc.ay ? '（' + nc.ay + '）' : ''), { caseId: nid });
+    pushUndo('新建案件', function(){
+      const i = CASES.findIndex(x => x.id === nid);
+      if(i < 0) return false;
+      CASES.splice(i, 1);
+      if(state.caseId === nid){ state.caseId = null; state.origin = 'ledger'; state.view = 'ledger'; }
+      return true;
+    });
     closeModal();
     state.origin = state.view === 'detail' ? 'ledger' : state.view;
     state.caseId = nid;
     state.view = 'detail';
     render();
+    toastWithUndo('已新建案件', 'ok');
     window.scrollTo(0, 0);
     return;
   }
   const c = CASES.find(x => x.id === id);
   if(!c) return;
   const oldStage = c.stage, oldStatus = c.status;
+  const snapFields = ['yg','bg','ay','ah','jg','ls','wf','bd','gx','la','bz','pj','lx','cx','js','stage','status','priority','tags','pinned','memo'];
+  const snapBefore = {};
+  for(const f of snapFields) snapBefore[f] = f === 'tags' ? (c.tags || []).slice() : c[f];
   Object.assign(c, vals);
   c.stage = stage;
   c.status = status;
+  c.priority = newPriority;
+  c.tags = newTags;
   if(status === '已结案' && !c.js) c.js = todayISO();
   if(stage !== oldStage) c.suggestionIgnored = '';
   c.title = c.yg + ' 诉 ' + c.bg;
@@ -7695,19 +8155,86 @@ function saveEdit(id){
   const changes = [];
   if(oldStage !== stage) changes.push('阶段 ' + oldStage + '→' + stage);
   if(oldStatus !== status) changes.push('状态 ' + oldStatus + '→' + status);
-  logOp('编辑案件', c.title + (changes.length ? '（' + changes.join('，') + '）' : ''));
+  const diff = [];
+  for(const f of snapFields){
+    if(f === 'stage' || f === 'status') continue;
+    const b = f === 'tags' ? (snapBefore[f] || []).join('、') : caseFieldDisplay({ [f]: snapBefore[f] }, f);
+    const a = f === 'tags' ? (c.tags || []).join('、') : caseFieldDisplay(c, f);
+    if(b !== a) diff.push({ field: f, label: CASE_FIELD_LABEL[f] || f, before: b, after: a });
+  }
+  if(oldStage !== stage) diff.push({ field: 'stage', label: '当前阶段', before: oldStage || '—', after: stage || '—' });
+  if(oldStatus !== status) diff.push({ field: 'status', label: '状态', before: oldStatus || '—', after: status || '—' });
+  logOp('编辑案件', c.title + (changes.length ? '（' + changes.join('，') + '）' : ''), { caseId: c.id, diff: diff });
+  pushUndo('编辑案件', function(){
+    const cc = CASES.find(x => x.id === id);
+    if(!cc) return false;
+    for(const f of snapFields) cc[f] = f === 'tags' ? (snapBefore[f] || []).slice() : snapBefore[f];
+    cc.title = (cc.yg || '') + ' 诉 ' + (cc.bg || '');
+    recalc(cc);
+    return true;
+  });
   closeModal();
   render();
+  toastWithUndo('已保存案件修改', 'ok');
 }
 
 // ===== v1.0.0 期限提醒：紧急提醒 / 未读角标 / 启动提醒弹窗 =====
+// v1.3.0：提醒状态升级为五态（ack / snooze / tomorrow / done / ignored），由 reminderStates 持久化
+const REMINDER_ACTION_LABEL = { ack: '已知晓', snooze: '稍后提醒', tomorrow: '明天提醒', done: '已处理', ignored: '忽略' };
 function reminderKey(it){ return (it.caseId == null ? '-' : it.caseId) + '|' + (it.date || '') + '|' + (it.badge || '') + '|' + (it.deadlineId || it.planId || String(it.sub || '').slice(0, 24)); }
+function normalizeReminderStates(ds){
+  const out = {};
+  const src = ds && ds.reminderStates;
+  if(src && typeof src === 'object'){
+    for(const k of Object.keys(src)){
+      const v = src[k];
+      if(!v || typeof v !== 'object') continue;
+      const action = ['ack', 'snooze', 'tomorrow', 'done', 'ignored'].indexOf(v.action) >= 0 ? v.action : 'ack';
+      out[k] = { action: action, until: +v.until > 0 ? +v.until : 0, at: String(v.at || ''), reason: String(v.reason == null ? '' : v.reason) };
+    }
+  } else if(ds && Array.isArray(ds.ackReminders)){
+    // 旧数据迁移：纯数组 ackReminders → { action:'ack' }
+    for(const k of ds.ackReminders) if(typeof k === 'string') out[k] = { action: 'ack', until: 0, at: '', reason: '' };
+  }
+  return pruneReminderStatesObj(out);
+}
+function pruneReminderStatesObj(o){
+  const keys = Object.keys(o);
+  if(keys.length > 500){
+    keys.sort((a, b) => String(o[a] && o[a].at || '').localeCompare(String(o[b] && o[b].at || '')));
+    for(const k of keys.slice(0, keys.length - 500)) delete o[k];
+  }
+  return o;
+}
+function serializeReminderStates(){ return pruneReminderStatesObj(JSON.parse(JSON.stringify(state.reminderStates || {}))); }
+function deriveAckReminders(m){ return Object.keys(m || {}).filter(k => m[k] && m[k].action === 'ack'); }
+function rawReminderState(key){ return (state.reminderStates || {})[key] || null; }
+function isReminderSuppressed(key){
+  const st = rawReminderState(key);
+  return !!(st && (st.action === 'ignored' || st.action === 'done'));
+}
+function reminderSnoozeActive(key){
+  const st = rawReminderState(key);
+  if(!st) return false;
+  if(st.action === 'snooze' || st.action === 'tomorrow') return !!(st.until && Date.now() < st.until);
+  return false;
+}
+function reminderAcked(key){
+  const st = rawReminderState(key);
+  return !!(st && st.action === 'ack');
+}
 function urgentReminders(T){
-  try{ return reminderData(T || state.today).filter(function(it){ return it.rank === 0; }); }catch(e){ return []; }
+  try{
+    return reminderData(T || state.today).filter(function(it){ return it.rank === 0 && !isReminderSuppressed(reminderKey(it)); });
+  }catch(e){ return []; }
 }
 function unreadReminders(T){
-  const ack = state.ackReminders || [];
-  return urgentReminders(T).filter(function(it){ return ack.indexOf(reminderKey(it)) < 0; });
+  return urgentReminders(T).filter(function(it){
+    const k = reminderKey(it);
+    if(reminderAcked(k)) return false;
+    if(reminderSnoozeActive(k)) return false;
+    return true;
+  });
 }
 function updateReminderBadge(){
   let urgent = [], unread = [];
@@ -7715,32 +8242,186 @@ function updateReminderBadge(){
   const n = unread.length;
   const db = document.getElementById('navDashBadge');
   if(db){ db.textContent = n ? String(n) : ''; db.style.display = n ? 'inline-block' : 'none'; }
+  // 待核查期限（未确认将到期 / 待填日期）单独琥珀角标，不与红色紧急提醒混淆
+  let pcN = 0;
+  try{ const pc = collectPendingDeadlineChecks(state.today); pcN = pc.groups.urgent.length + pc.groups.noDate.length; }catch(e){}
+  let pb = document.getElementById('navPendingBadge');
+  const dashBtn = document.querySelector('.nav-item[data-view="dashboard"]');
+  if(!pb && dashBtn){
+    pb = document.createElement('span');
+    pb.id = 'navPendingBadge';
+    pb.className = 'nav-badge check';
+    pb.title = '待核查期限（即将到期未确认 / 待填日期）';
+    pb.style.display = 'none';
+    dashBtn.appendChild(pb);
+  }
+  if(pb){ pb.textContent = pcN ? String(pcN) : ''; pb.style.display = pcN ? 'inline-block' : 'none'; }
   if(typeof document !== 'undefined') document.title = (n ? '(' + n + ') ' : '') + '案件管理台 v' + APP_VERSION;
   if(window.desktopAPI && typeof window.desktopAPI.setBadge === 'function'){
     try{ window.desktopAPI.setBadge({ count: n, total: urgent.length }); }catch(e){}
   }
-  return { unread: n, total: urgent.length };
+  return { unread: n, total: urgent.length, pendingChecks: pcN };
+}
+function nextMidnightMs(){
+  const d = new Date();
+  d.setHours(24, 0, 0, 0);
+  return d.getTime();
 }
 function ackAllReminders(){
   const keys = urgentReminders(state.today).map(reminderKey);
-  const set = new Set(state.ackReminders || []);
-  keys.forEach(function(k){ set.add(k); });
-  state.ackReminders = Array.from(set).slice(-500);
+  const m = state.reminderStates = state.reminderStates || {};
+  const at = nowISO();
+  keys.forEach(function(k){ m[k] = { action: 'ack', until: 0, at: at, reason: '' }; });
+  state.ackReminders = deriveAckReminders(m);
   scheduleSave();
   updateReminderBadge();
   return keys.length;
 }
+function snoozeAllTomorrow(){
+  const keys = urgentReminders(state.today).map(reminderKey);
+  const m = state.reminderStates = state.reminderStates || {};
+  const at = nowISO(), until = nextMidnightMs();
+  keys.forEach(function(k){ m[k] = { action: 'tomorrow', until: until, at: at, reason: '' }; });
+  state.ackReminders = deriveAckReminders(m);
+  scheduleSave();
+  updateReminderBadge();
+  return keys.length;
+}
+function findReminderItemByKey(key, T){
+  const list = reminderData(T || state.today);
+  for(const it of list) if(reminderKey(it) === key) return it;
+  return null;
+}
+// 应用五态提醒操作（ack / snooze / tomorrow / done / ignore）
+function applyReminderAction(key, action, extra){
+  extra = extra || {};
+  const m = state.reminderStates = state.reminderStates || {};
+  const it = findReminderItemByKey(key);
+  const at = nowISO();
+  const label = it ? (it.badge || '提醒') : '提醒';
+  const what = it ? ((it.title ? it.title + ' · ' : '') + (it.sub || '')) : key;
+  const c = it && it.caseId != null ? CASES.find(x => x.id === it.caseId) : null;
+  const dl = (it && it.deadlineId && c) ? findDeadline(c, it.deadlineId) : null;
+  const p = (it && it.planId) ? findPlan(it.planId) : null;
+  let undoSnap = null;
+  if(action === 'ack'){
+    m[key] = { action: 'ack', until: 0, at: at, reason: '' };
+    logOp('提醒已知晓', label + ' · ' + what);
+  } else if(action === 'snooze'){
+    const mins = +extra.minutes > 0 ? +extra.minutes : 60;
+    m[key] = { action: 'snooze', until: Date.now() + mins * 60000, at: at, reason: '' };
+    logOp('稍后提醒', label + ' · ' + what + '（' + (mins >= 60 ? (mins / 60) + ' 小时后' : mins + ' 分钟后') + '再提醒）');
+    toast('已设置 ' + (mins >= 60 ? (mins / 60) + ' 小时后' : mins + ' 分钟后') + '提醒');
+  } else if(action === 'tomorrow'){
+    m[key] = { action: 'tomorrow', until: nextMidnightMs(), at: at, reason: '' };
+    logOp('明天提醒', label + ' · ' + what + '（明天再提醒）');
+    toast('已设置为明天提醒');
+  } else if(action === 'done'){
+    undoSnap = { dl: dl ? { status: dl.status, doneAt: dl.doneAt, confirmed: dl.confirmed } : null, p: p ? { done: p.done, doneAt: p.doneAt, result: p.result, synced: p.synced } : null };
+    m[key] = { action: 'done', until: 0, at: at, reason: '' };
+    if(dl){ dl.status = 'done'; dl.doneAt = at; dl.confirmed = true; dl.updatedAt = at; }
+    if(p){ p.done = true; p.doneAt = state.today; if(!p.result) p.result = p.text; }
+    logOp('提醒已处理', label + ' · ' + what + (dl ? '（期限同步标为已完成）' : (p ? '（周计划同步标为已完成）' : '')));
+    toast('已标记为已处理');
+  } else if(action === 'ignored'){
+    const reason = String(extra.reason || '').trim();
+    if(!reason){ toast('请填写或选择忽略原因', 'warn'); return false; }
+    undoSnap = { dl: dl ? { status: dl.status, confirmed: dl.confirmed } : null };
+    m[key] = { action: 'ignored', until: 0, at: at, reason: reason };
+    if(dl){ dl.status = 'waived'; dl.confirmed = true; dl.updatedAt = at; }
+    logOp('忽略提醒', label + ' · ' + what + ' · 原因：' + reason + (dl ? '（期限同步标为忽略）' : ''));
+    toast('已忽略该提醒');
+  } else return false;
+  state.ackReminders = deriveAckReminders(m);
+  if(undoSnap) pushUndo('提醒操作', function(){
+    const mm = state.reminderStates = state.reminderStates || {};
+    delete mm[key];
+    if(undoSnap.dl && dl){ Object.assign(dl, undoSnap.dl); }
+    if(undoSnap.p && p){ Object.assign(p, undoSnap.p); }
+    state.ackReminders = deriveAckReminders(mm);
+    render();
+    return true;
+  });
+  scheduleSave();
+  updateReminderBadge();
+  return true;
+}
+function remActionEl(btn){
+  const key = btn.getAttribute('data-rkey'), act = btn.getAttribute('data-ract');
+  if(!key || !act) return;
+  if(act === 'ignore'){ openIgnoreReminderModal(key); return; }
+  if(act === 'snooze60' || act === 'snooze180'){
+    applyReminderAction(key, 'snooze', { minutes: act === 'snooze60' ? 60 : 180 });
+  } else {
+    applyReminderAction(key, act);
+  }
+  refreshReminderViews();
+}
+function refreshReminderViews(){
+  const root = document.getElementById('deadlineRoot');
+  if(root && root.innerHTML){ renderDeadlinePopup(); }
+  const dr = document.getElementById('drawerRoot');
+  if(dr && dr.innerHTML && state._drawerReminderKey){
+    state._drawerReminderKey = '';
+    closeDrawer();
+  }
+  if(state.view === 'dashboard'){ try{ render(); }catch(e){} }
+}
+// 忽略提醒：必须填写/选择原因
+function openIgnoreReminderModal(key){
+  const it = findReminderItemByKey(key);
+  const presets = ['已另行处理', '期限有误', '重复提醒', '当事人已和解', '无需处理'];
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(520px,100%)">';
+  h += '<h3>忽略这条提醒</h3>';
+  if(it) h += '<div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc((it.badge || '') + ' · ' + (it.title || '') + (it.sub ? ' · ' + it.sub : '')) + '</div>';
+  h += '<div class="field"><label>忽略原因（必填，会写入操作留痕）</label><input id="rem_ignore_reason" placeholder="如：期限有误，已重新录入" autocomplete="off"></div>';
+  h += '<div class="qt-row" style="margin-top:8px"><span class="qt-lbl">常用原因</span>' + presets.map(p => '<button type="button" class="qt-chip" onclick="document.getElementById(\'rem_ignore_reason\').value=\'' + esc(p) + '\'">' + esc(p) + '</button>').join('') + '</div>';
+  h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" type="button" onclick="closeModal()">取消</button><button class="btn danger" type="button" data-rkey="' + esc(key) + '" onclick="confirmIgnoreReminder(this)">确认忽略</button></div></div></div>';
+  mountModal(h);
+  focusModalField('rem_ignore_reason');
+}
+function confirmIgnoreReminder(btn){
+  const key = btn && btn.getAttribute('data-rkey');
+  const el = document.getElementById('rem_ignore_reason');
+  const reason = el ? String(el.value || '').trim() : '';
+  const err = document.getElementById('m_err');
+  if(!reason){ if(err) err.textContent = '请填写或选择忽略原因'; return; }
+  const ok = applyReminderAction(key, 'ignored', { reason: reason });
+  if(!ok) return;
+  closeModal();
+  refreshReminderViews();
+}
+function reminderQuickBarHTML(key, compact){
+  const b = function(act, txt, extra){
+    return '<button type="button" class="mini-btn' + (extra || '') + '" data-rkey="' + esc(key) + '" data-ract="' + act + '" onclick="event.stopPropagation();remActionEl(this)">' + txt + '</button>';
+  };
+  return '<div class="pc-ops" style="margin-top:6px">'
+    + b('ack', '已知晓') + b('snooze60', '1 小时后') + b('snooze180', '3 小时后') + b('tomorrow', '明天') + b('done', '已处理') + b('ignore', '忽略', ' danger')
+    + '</div>';
+}
 function deadlineItemsHTML(items){
   let h = '';
   for(const it of items){
-    h += '<div class="dl-item ' + (it.tone === 'danger' ? 'danger' : 'warn') + '" data-case="' + esc(it.caseId == null ? '' : String(it.caseId)) + '" onclick="openCaseFromReminder(this.dataset.case)">';
+    const key = reminderKey(it);
+    const open = state.remOpenKey === key;
+    const snoozed = reminderSnoozeActive(key);
+    const acked = reminderAcked(key);
+    h += '<div class="dl-item ' + (it.tone === 'danger' ? 'danger' : 'warn') + '" data-case="' + esc(it.caseId == null ? '' : String(it.caseId)) + '" data-rkey="' + esc(key) + '" onclick="openCaseFromReminder(this.dataset.case)">';
     h += '<span class="dl-badge">' + esc(it.badge || '提醒') + '</span>';
-    h += '<div class="dl-main"><div class="dl-title">' + esc(it.title) + '</div><div class="dl-sub">' + esc(it.sub) + '</div></div>';
-    h += '<span class="dl-go">查看 →</span></div>';
+    h += '<div class="dl-main"><div class="dl-title">' + esc(it.title) + '</div><div class="dl-sub">' + esc(it.sub) + (acked ? ' · 已知晓' : (snoozed ? ' · 已延后提醒' : '')) + '</div>'
+      + (open ? reminderQuickBarHTML(key, true) : '') + '</div>';
+    h += '<span class="dl-go">' + (open ? '' : '查看 →') + '</span>';
+    h += '<button type="button" class="mini-btn" data-rkey="' + esc(key) + '" onclick="event.stopPropagation();toggleRemOpen(this.getAttribute(\'data-rkey\'))" title="更多操作">⋯</button>';
+    h += '</div>';
   }
   return h;
 }
-function closeDeadlinePopup(){ const r = document.getElementById('deadlineRoot'); if(r) r.innerHTML = ''; }
+function toggleRemOpen(key){
+  state.remOpenKey = (state.remOpenKey === key) ? '' : key;
+  const root = document.getElementById('deadlineRoot');
+  if(root && root.innerHTML) renderDeadlinePopup();
+}
+function closeDeadlinePopup(){ const r = document.getElementById('deadlineRoot'); if(r) r.innerHTML = ''; state.remOpenKey = ''; }
 function openCaseFromReminder(caseId){
   closeDeadlinePopup();
   if(caseId === '' || caseId == null) return;
@@ -7748,7 +8429,7 @@ function openCaseFromReminder(caseId){
   if(!isFinite(id)) return;
   openCase(id);
 }
-function openDeadlinePopup(){
+function renderDeadlinePopup(){
   const root = document.getElementById('deadlineRoot');
   if(!root) return false;
   const urgent = urgentReminders(state.today);
@@ -7758,15 +8439,19 @@ function openDeadlinePopup(){
   let h = '<div class="overlay dl-overlay" onclick="if(event.target===this)closeDeadlinePopup()">';
   h += '<div class="modal dl-modal" role="dialog" aria-modal="true" aria-label="今日待办提醒">';
   h += '<h3>今日待办提醒' + (unread.length ? '（' + unread.length + ' 条未读）' : '') + '</h3>';
-  h += '<div class="dl-hint">' + (unread.length ? '以下事项已到期、就在今天，或 3 天内到期 / 待回填，请优先处理：' : '以下为近期紧急事项（已标记为已知晓）：') + '</div>';
+  h += '<div class="dl-hint">' + (unread.length ? '以下事项已到期、就在今天，或 3 天内到期 / 待回填，请优先处理；点条目右侧「⋯」可单条选择：已知晓 / 稍后 / 明天 / 已处理 / 忽略。' : '以下为近期紧急事项（已标记为已知晓或已延后）：') + '</div>';
   h += '<div class="dl-list">' + deadlineItemsHTML(showList.slice(0, 30)) + '</div>';
   if(showList.length > 30) h += '<div class="dl-more">还有 ' + (showList.length - 30) + ' 条，去工作台查看全部提醒</div>';
   h += '<div class="modal-actions"><button class="btn ghost" type="button" onclick="closeDeadlinePopup();go(\'dashboard\')">去工作台</button>';
-  if(unread.length) h += '<button class="btn" type="button" id="dlAckBtn" onclick="ackAllReminders();closeDeadlinePopup();toast(\'已标记今日提醒为已知晓\')">知道了（不再提醒）</button>';
+  if(urgent.length) h += '<button class="btn ghost" type="button" id="dlTomorrowBtn" onclick="snoozeAllTomorrow();closeDeadlinePopup();toast(\'已设置为明天提醒\')">全部明天提醒</button>';
+  if(unread.length) h += '<button class="btn" type="button" id="dlAckBtn" onclick="ackAllReminders();closeDeadlinePopup();toast(\'已标记今日提醒为已知晓\')">全部已知晓</button>';
   else h += '<button class="btn" type="button" onclick="closeDeadlinePopup()">关闭</button>';
   h += '</div></div></div>';
   root.innerHTML = h;
   return true;
+}
+function openDeadlinePopup(){
+  return renderDeadlinePopup();
 }
 function maybeShowDeadlinePopup(){
   if(typeof window === 'undefined' || !window.desktopAPI || !window.desktopAPI.isDesktop) return false;
@@ -7780,6 +8465,25 @@ function maybeShowDeadlinePopup(){
   }
   return shown;
 }
+// 60 秒轮询：稍后 / 明天提醒到期后恢复未读并重新提醒
+function checkSnoozedReminders(){
+  const m = state.reminderStates || {};
+  const now = Date.now();
+  let woke = 0;
+  for(const k of Object.keys(m)){
+    const s = m[k];
+    if(s && (s.action === 'snooze' || s.action === 'tomorrow') && s.until && now >= s.until){ delete m[k]; woke++; }
+  }
+  if(!woke) return 0;
+  state.ackReminders = deriveAckReminders(m);
+  scheduleSave();
+  updateReminderBadge();
+  if(state.view === 'dashboard'){ try{ render(); }catch(e){} }
+  if(window.desktopAPI && typeof window.desktopAPI.notify === 'function'){
+    try{ window.desktopAPI.notify('提醒已恢复', '有 ' + woke + ' 条延后提醒已到时间，请查看今日待办'); }catch(e){}
+  }
+  return woke;
+}
 
 // ===== v1.0.0 快捷命令面板（Ctrl+K）与全局搜索 =====
 const CMDK_VIEWS = [
@@ -7790,7 +8494,7 @@ const CMDK_VIEWS = [
   ['设置与维护', 'settings', '系统设置 · 存储、备份、规则表']
 ];
 function cmdkCaseText(c){
-  const parts = [c.title, c.yg, c.bg, c.ah, c.ay, c.jg, c.ls, c.gx, c.bz, c.bd];
+  const parts = [c.title, c.yg, c.bg, c.ah, c.ay, c.jg, c.ls, c.gx, c.bz, c.bd, Array.isArray(c.tags) ? c.tags.join(' ') : '', priorityLabel(c.priority || 'normal')];
   for(const e of (c.entries || [])){ if(e && !e.voided && e.text) parts.push(e.text); }
   for(const e of (c.entries || [])){ if(e && e.voided && e.text) parts.push(e.text); }
   for(const n of (c.manualNodes || [])){ if(n) parts.push(n.title || ''); }
@@ -7815,8 +8519,10 @@ function cmdkItems(q){
     { label:'新建案件', sub:'打开新建案件弹窗', kw:'新建 案件 new', run:function(){ openEdit(null); } },
     { label:'导入数据（表格 / Word）', sub:'从 xlsx / csv / docx 导入案件', kw:'导入 表格 word excel', run:function(){ openImport(); } },
     { label:'备份 / 恢复', sub:'导出备份、从历史备份恢复', kw:'备份 恢复', run:function(){ openBackupModal(); } },
-    { label:'操作留痕', sub:'查看最近操作记录', kw:'日志 留痕 记录', run:function(){ openLogModal(); } },
-    { label:'清空台账搜索与筛选', sub:'清除搜索词、快捷筛选与筛选条件', kw:'清空 清除 搜索 筛选', run:function(){ state.q=''; state.quickFilter=''; state.fStatus='all'; state.fClient='all'; state.fCause='all'; go('ledger'); } },
+    { label:'操作留痕', sub:'查看最近操作记录', kw:'日志 留痕 记录 修改历史', run:function(){ openLogModal(); } },
+    { label:'更新日志', sub:'查看历史版本更新记录', kw:'更新日志 版本 changelog 更新 新版本', run:function(){ openChangelogModal(); } },
+    { label:'撤销上一步', sub:'Ctrl+Z · 撤销最近一次可撤销操作', kw:'撤销 undo ctrl+z', run:function(){ undoLast(); } },
+    { label:'清空台账搜索与筛选', sub:'清除搜索词、快捷筛选与筛选条件', kw:'清空 清除 搜索 筛选', run:function(){ state.q=''; state.quickFilter=''; state.fStatus='all'; state.fClient='all'; state.fCause='all'; state.fTag='all'; state.fPriority='all'; go('ledger'); } },
     { label:'刷新（重新读取数据）', sub:'快捷键 F5', kw:'刷新 重载 f5', run:function(){ refreshClient(); } }
   ].filter(function(a){ return match(a.label) || matchKw(a.kw); }).map(function(a){ return { type:'操作', label:a.label, sub:a.sub, run:a.run }; });
   if(actions.length) groups.push({ title:'操作', items:actions });
@@ -7829,10 +8535,18 @@ function cmdkItems(q){
     { label:'已结案案件', sub:'快捷筛选', kw:'结案 已结案', run:function(){ state.q=''; state.fStatus='all'; state.fClient='all'; state.fCause='all'; state.quickFilter='closed'; go('ledger'); } }
   ].filter(function(x){ return match(x.label) || matchKw(x.kw); }).map(function(x){ return { type:'查询', label:x.label, sub:x.sub, run:x.run }; });
   if(quicks.length) groups.push({ title:'快捷查询', items:quicks });
-  let cases = CASES.filter(function(c){ return !ql || cmdkCaseText(c).indexOf(ql) >= 0; });
-  cases = ledgerSortList(cases).slice(0, ql ? 8 : 5);
-  if(cases.length){
-    groups.push({ title: ql ? '案件' : '最近案件', items: cases.map(function(c){ return { type:'案件', label:c.title, sub:(c.stage || '') + ' · ' + (c.status || '') + (c.ah ? ' · ' + c.ah : ''), run:function(){ openCase(c.id); } }; }) });
+  const saved = (state.savedFilters || []).filter(function(f){ return match(f.name) || matchKw('收藏 筛选 常用 ' + f.name); }).map(function(f){ return { type:'收藏筛选', label:f.name, sub:'一键应用该筛选条件', run:function(){ applySavedFilter(f.id); } }; });
+  if(saved.length) groups.push({ title:'收藏筛选', items:saved.slice(0, 5) });
+  let cases;
+  if(!ql && recentCasesList().length){
+    cases = recentCasesList().slice(0, 6);
+    groups.push({ title: '最近访问', items: cases.map(function(c){ return { type:'案件', label:c.title, sub:(c.stage || '') + ' · ' + (c.status || '') + (c.ah ? ' · ' + c.ah : ''), run:function(){ openCase(c.id); } }; }) });
+  } else {
+    cases = CASES.filter(function(c){ return !ql || cmdkCaseText(c).indexOf(ql) >= 0; });
+    cases = ledgerSortList(cases).slice(0, ql ? 8 : 5);
+    if(cases.length){
+      groups.push({ title: ql ? '案件' : '最近案件', items: cases.map(function(c){ return { type:'案件', label:c.title, sub:(c.stage || '') + ' · ' + (c.status || '') + (c.ah ? ' · ' + c.ah : ''), run:function(){ openCase(c.id); } }; }) });
+    }
   }
   if(ql){
     const cs = [];
@@ -8019,8 +8733,11 @@ function openQuickEntry(caseId){
   let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(680px,100%)">';
   h += '<h3>快速录入进展</h3><div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(c.yg + ' 诉 ' + c.bg) + ' · 可直接粘贴一段进展（含多个日期会自动拆成多条），也可点常用短语快速填入。</div>';
   h += quickPhraseChipsHTML('qe_text');
-  h += '<div class="form" style="margin-top:10px"><div class="field"><label>没写日期的内容记到哪一天</label><input type="date" id="qe_date" value="' + todayISO() + '"></div></div>';
-  h += '<div class="field" style="margin-top:8px"><label>进展内容（可粘贴多行 / 带日期的一段话）</label><textarea id="qe_text" style="min-height:140px" placeholder="例如：\n2026.3.5 致电法官询问排期，法官称下月安排开庭\n2026.3.12 收到传票，定于 4 月 18 日开庭"></textarea></div>';
+  const qd = readQeDraft();
+  const qdText = qd && qd.text ? String(qd.text) : '';
+  if(qdText) h += '<div class="draft-bar" id="qeDraftBar"><span>已自动恢复上次未保存的快速录入草稿</span><span class="grow"></span><button class="mini-btn" type="button" onclick="clearQeDraft();openQuickEntry(' + c.id + ')">清空</button></div>';
+  h += '<div class="form" style="margin-top:10px"><div class="field"><label>没写日期的内容记到哪一天</label><input type="date" id="qe_date" value="' + todayISO() + '">' + quickDateChipsHTML('qe_date') + '</div></div>';
+  h += '<div class="field" style="margin-top:8px"><label>进展内容（可粘贴多行 / 带日期的一段话）</label><textarea id="qe_text" style="min-height:140px" oninput="draftQeInput()" placeholder="例如：\n2026.3.5 致电法官询问排期，法官称下月安排开庭\n2026.3.12 收到传票，定于 4 月 18 日开庭">' + esc(qdText) + '</textarea></div>';
   h += '<div id="qe_preview" class="qe-preview"></div>';
   h += '<div class="modal-actions"><span class="modal-err" id="qe_err"></span><button class="btn ghost" type="button" onclick="closeModal()">取消</button><button class="btn ghost" type="button" onclick="qePreview()">识别拆分</button><button class="btn" type="button" id="qe_save" onclick="qeSave()">保存进展</button></div></div></div>';
   mountModal(h);
@@ -8054,7 +8771,8 @@ function qeSave(){
   if(!items.length){ if(err) err.textContent = '请先输入或粘贴进展内容'; return 0; }
   for(const it of items) insertEntryByDate(c, { eid:newEntryId(), date: it.date, dateText: fmtDot(it.date), text: it.text });
   recalc(c);
-  logOp('快速录入进展', c.title + '：新增 ' + items.length + ' 条（' + items[0].date.replace(/-/g,'.') + ' 起）');
+  clearQeDraft();
+  logOp('快速录入进展', c.title + '：新增 ' + items.length + ' 条（' + items[0].date.replace(/-/g,'.') + ' 起）', { caseId: c.id });
   quickEntryCaseId = null;
   closeModal();
   render();
@@ -8260,6 +8978,7 @@ function copyContactPhone(role, id){
   const p = (CONTACTS[role] || []).find(function(x){ return x.id === id; });
   if(!p || !p.phone){ toast('该联系人还没有填电话', 'info'); return; }
   copyText(p.phone, '已复制电话：' + p.phone);
+  try{ showCallLogPrompt(role, id); }catch(e){}
 }
 function dialContactPhone(role, id){
   const p = (CONTACTS[role] || []).find(function(x){ return x.id === id; });
@@ -8267,6 +8986,7 @@ function dialContactPhone(role, id){
   const mainPart = String(p.phone).split(/(?:转|分机|ext\.?|\/|、|，|,|；|;)/i)[0] || '';
   const digits = mainPart.replace(/[^\d+]/g, '');
   if(!digits){ toast('电话号码格式无效，无法拨号', 'warn'); return; }
+  try{ showCallLogPrompt(role, id); }catch(e){}
   if(window.desktopAPI && typeof window.desktopAPI.openExternal === 'function'){
     window.desktopAPI.openExternal('tel:' + digits).then(function(r){
       if(r && r.ok === false){ copyText(p.phone, '当前电脑没有可用的拨号程序，已复制号码：' + p.phone); }
@@ -8411,7 +9131,14 @@ async function resetToBlank(){
   DEFAULT_CAUSES.slice().sort(function(a, b){ return a.localeCompare(b, 'zh-Hans-CN'); }).forEach(function(s){ CAUSES.push(s); });
   state.selCases = []; state.selRecycle = []; state.planSel = []; state.q = ''; state.quickFilter = '';
   state.fStatus = 'all'; state.fClient = 'all'; state.fCause = 'all';
+  state.fTag = 'all'; state.fPriority = 'all';
   state.ackReminders = [];
+  state.reminderStates = {};
+  state.recentCases = [];
+  state.savedFilters = [];
+  state.lastCarryPromptWeek = '';
+  state.tagCatalog = normalizeTagCatalog(null);
+  clearUndo();
   state.onboarded = true;
   state.caseId = null; state.view = 'dashboard'; state.origin = 'dashboard';
   state.ledgerMsg = ''; state.recycleMsg = ''; state.recycleExpireNote = '';
@@ -8535,14 +9262,27 @@ function render(){
     rcBadge.style.display = RECYCLE.length ? 'inline-block' : 'none';
   }
   updateReminderBadge();
+  try{ updateVersionDot(); }catch(e){}
   if(!(state.appInfo && !state.appInfo.dbExists && !state.onboarded && !CASES.length && !PLAN.length && !MONTH_PLANS.length)){
     scheduleSave();
   }
 }
 
 // ===== 操作留痕 =====
-function logOp(action, detail){
-  LOGS.push({ t: nowISO(), action: action, detail: String(detail == null ? '' : detail) });
+// v1.3.0：meta 可带 { caseId, diff:[{field,label,before,after}] } 用于字段级修改前后对比
+function logOp(action, detail, meta){
+  const rec = { t: nowISO(), action: action, detail: String(detail == null ? '' : detail) };
+  if(meta && typeof meta === 'object'){
+    if(meta.caseId != null && isFinite(+meta.caseId)) rec.caseId = +meta.caseId;
+    if(Array.isArray(meta.diff) && meta.diff.length){
+      const df = meta.diff.filter(x => x && x.field).map(x => ({
+        field: String(x.field), label: String(x.label || x.field),
+        before: String(x.before == null ? '' : x.before), after: String(x.after == null ? '' : x.after)
+      }));
+      if(df.length) rec.diff = df;
+    }
+  }
+  LOGS.push(rec);
   if(LOGS.length > 2000) LOGS.splice(0, LOGS.length - 2000);
   scheduleSave();
 }
@@ -8552,7 +9292,15 @@ function fmtLogTime(t){
   return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 let _toastTimer = null;
-function toast(msg, type){
+let _toastActionCb = null;
+function __toastAction(){
+  const cb = _toastActionCb;
+  _toastActionCb = null;
+  const el = document.getElementById('appToast');
+  if(el){ el.classList.remove('show'); clearTimeout(_toastTimer); }
+  if(typeof cb === 'function'){ try{ cb(); }catch(e){ console.error(e); } }
+}
+function toast(msg, type, opts){
   let el = document.getElementById('appToast');
   if(!el){
     el = document.createElement('div');
@@ -8563,11 +9311,14 @@ function toast(msg, type){
   const kind = (type === 'info' || type === 'warn' || type === 'error') ? type : 'ok';
   const ico = kind === 'info' ? 'i' : (kind === 'warn' ? '!' : (kind === 'error' ? '×' : '✓'));
   el.className = 'app-toast ' + kind;
-  el.innerHTML = '<span class="t-ico" aria-hidden="true">' + ico + '</span><span>' + esc(msg) + '</span>';
+  const hasAct = !!(opts && opts.actionLabel && typeof opts.onAction === 'function');
+  _toastActionCb = hasAct ? opts.onAction : null;
+  el.innerHTML = '<span class="t-ico" aria-hidden="true">' + ico + '</span><span>' + esc(msg) + '</span>'
+    + (hasAct ? '<button type="button" class="t-act" onclick="__toastAction()">' + esc(opts.actionLabel) + '</button>' : '');
   void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => { el.classList.remove('show'); }, 2800);
+  _toastTimer = setTimeout(() => { el.classList.remove('show'); _toastActionCb = null; }, hasAct ? (opts.duration || 5200) : 2800);
 }
 
 // ===== 应用内提示 / 确认弹窗（v0.9.3，替代原生 alert/confirm） =====
@@ -8629,7 +9380,7 @@ let bootDone = false;
 let persistTimer = null;
 function collectDB(){
   return {
-    version: 5,
+    version: DATA_VERSION,
     appVersion: APP_VERSION,
     savedAt: nowISO(),
     cases: CASES.map(serializeCase),
@@ -8637,8 +9388,8 @@ function collectDB(){
     plan: PLAN.map(serializePlan),
     monthPlans: MONTH_PLANS.map(serializeMonthPlan),
     contacts: {
-      judge: CONTACTS.judge.map(x => ({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '' })),
-      lawyer: CONTACTS.lawyer.map(x => ({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '' }))
+      judge: CONTACTS.judge.map(x => ({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '', callLogs: serializeCallLogs(x.callLogs) })),
+      lawyer: CONTACTS.lawyer.map(x => ({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '', callLogs: serializeCallLogs(x.callLogs) }))
     },
     statuses: STATUSES.slice(),
     causes: CAUSES.slice(),
@@ -8652,6 +9403,12 @@ function collectDB(){
       ledgerGroup: state.ledgerGroup || 'none',
       ledgerCols: Object.assign({ bd:true, gx:true, stage:true, last:true, status:true }, state.ledgerCols || {}),
       ackReminders: (state.ackReminders || []).slice(-500),
+      reminderStates: serializeReminderStates(),
+      lastCarryPromptWeek: state.lastCarryPromptWeek || '',
+      recentCases: (state.recentCases || []).slice(0, 10),
+      tagCatalog: (state.tagCatalog || []).map(t => ({ name: t.name, color: t.color || '' })),
+      savedFilters: (state.savedFilters || []).map(f => Object.assign({}, f)),
+      lastSeenVersion: state.lastSeenVersion || '',
       onboarded: !!state.onboarded
     }
   };
@@ -8705,7 +9462,23 @@ function scheduleSave(){
 }
 function normalizeLoadedCase(c){
   c.entries = (c.entries || []).map(makeEntry);
-  c.manualNodes = (c.manualNodes || []).map(n => ({ id: n.id || ('n' + Date.now().toString(36) + Math.floor(Math.random() * 1000)), date: n.date, kind: n.kind || '其他', title: n.title || '' }));
+  c.manualNodes = (c.manualNodes || []).map(n => {
+    const o = { id: n.id || ('n' + Date.now().toString(36) + Math.floor(Math.random() * 1000)), date: n.date, kind: n.kind || '其他', title: n.title || '' };
+    if(n.calcMeta && typeof n.calcMeta === 'object'){
+      const m = n.calcMeta;
+      o.calcMeta = {
+        start: m.start || '', days: +m.days || 0, unit: m.unit || 'day',
+        rawDueDate: m.rawDueDate || '', rollReasons: Array.isArray(m.rollReasons) ? m.rollReasons.map(String).filter(Boolean) : [],
+        manualReason: String(m.manualReason == null ? '' : m.manualReason), calcDueDate: m.calcDueDate || '', serviceMethodId: m.serviceMethodId || ''
+      };
+    }
+    return o;
+  });
+  // v1.3.0 案件扩展字段
+  c.pinned = !!c.pinned;
+  c.tags = Array.isArray(c.tags) ? c.tags.map(x => String(x || '').trim()).filter(Boolean) : [];
+  c.priority = ['normal', 'important', 'urgent', 'critical'].indexOf(c.priority) >= 0 ? c.priority : 'normal';
+  c.memo = c.memo == null ? '' : String(c.memo);
   c.lx = c.lx || ''; c.cx = c.cx || ''; c.js = c.js || ''; c.folder = c.folder || '';
   c.fee = normalizeFee(c.fee);
   c.triggers = Array.isArray(c.triggers) ? c.triggers.filter(t => t && t.type && /^\d{4}-\d{2}-\d{2}$/.test(String(t.date || ''))).map(normalizeTrigger) : [];
@@ -8723,7 +9496,7 @@ function normalizeLoadedCase(c){
 }
 // 旧版（v0.2 及以前）数据里带着 20 件内置验证案件，升级时一次性移除；用户自己新建/导入的案件保留
 function migrateLegacyDB(db){
-  if(!db || (db.version || 1) >= 5) return 0;
+  if(!db || (db.version || 1) >= DATA_VERSION) return 0;
   let removed = 0;
   const removedIds = [];
   // <3：旧版（v0.2 及以前）数据里带着 20 件内置验证案件，升级时一次性移除；用户自己新建/导入的案件保留
@@ -8741,7 +9514,8 @@ function migrateLegacyDB(db){
   }
   // 3 → 4：案件新增 lx/cx/js/triggers/deadlines，默认值在 normalizeLoadedCase 里补齐
   // 4 → 5：新增月计划 monthPlans（缺省为空数组，在 applyDB 里按 normalizeMonthPlan 补齐）
-  db.version = 5;
+  // 5 → 6：案件置顶/标签/重要程度/便签、期限顺延留痕、通讯录联系记录、提醒五态、筛选收藏等（缺省值在 applyDB / normalizeLoadedCase 里补齐）
+  db.version = DATA_VERSION;
   return removed;
 }
 function applyDB(db, extraDemoRemoved){
@@ -8761,11 +9535,21 @@ function applyDB(db, extraDemoRemoved){
     for(const k of ['bd','gx','stage','last','status']) if(typeof ds.ledgerCols[k] === 'boolean') state.ledgerCols[k] = ds.ledgerCols[k];
     if(!state.ledgerCols.bd && !state.ledgerCols.gx && !state.ledgerCols.stage && !state.ledgerCols.last && !state.ledgerCols.status) state.ledgerCols.bd = true;
   }
-  state.ackReminders = Array.isArray(ds.ackReminders) ? ds.ackReminders.filter(x => typeof x === 'string').slice(-500) : [];
+  state.reminderStates = normalizeReminderStates(ds);
+  state.ackReminders = deriveAckReminders(state.reminderStates);
+  state.lastCarryPromptWeek = /^\d{4}-\d{2}-\d{2}$/.test(String(ds.lastCarryPromptWeek || '')) ? ds.lastCarryPromptWeek : '';
+  state.recentCases = (Array.isArray(ds.recentCases) ? ds.recentCases : []).map(Number).filter(x => isFinite(x)).slice(0, 10);
+  state.tagCatalog = normalizeTagCatalog(ds.tagCatalog);
+  state.savedFilters = normalizeSavedFilters(ds.savedFilters);
+  state.lastSeenVersion = String(ds.lastSeenVersion || '');
+  state.fTag = 'all';
+  state.fPriority = 'all';
   state.onboarded = !!ds.onboarded;
   state.showColsPanel = false;
   state.quickFilter = '';
   CASES = db.cases.map(normalizeLoadedCase);
+  // v1.3.0：确保案件索引字段（标题）在载入后一致
+  CASES.forEach(c => { if(!c.title) c.title = (c.yg || '') + ' 诉 ' + (c.bg || ''); });
   PLAN.length = 0;
   (db.plan || []).forEach(p => PLAN.push(normalizePlan(p)));
   MONTH_PLANS.length = 0;
@@ -8784,8 +9568,8 @@ function applyDB(db, extraDemoRemoved){
       deletedAt, expiresAt: exp
     });
   });
-  CONTACTS.judge = (db.contacts && Array.isArray(db.contacts.judge) ? db.contacts.judge : []).map(x => Object.assign({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '' }));
-  CONTACTS.lawyer = (db.contacts && Array.isArray(db.contacts.lawyer) ? db.contacts.lawyer : []).map(x => Object.assign({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '' }));
+  CONTACTS.judge = (db.contacts && Array.isArray(db.contacts.judge) ? db.contacts.judge : []).map(x => Object.assign({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '', callLogs: normalizeCallLogs(x.callLogs) }));
+  CONTACTS.lawyer = (db.contacts && Array.isArray(db.contacts.lawyer) ? db.contacts.lawyer : []).map(x => Object.assign({ id: x.id, name: x.name, org: x.org || '', phone: x.phone || '', note: x.note || '', callLogs: normalizeCallLogs(x.callLogs) }));
   STATUSES.length = 0;
   (Array.isArray(db.statuses) && db.statuses.length ? db.statuses : ['在办', '已结案']).forEach(s => STATUSES.push(s));
   ['在办', '已结案'].forEach(s => { if(STATUSES.indexOf(s) < 0) STATUSES.unshift(s); });
@@ -8844,8 +9628,18 @@ async function boot(){
     state.storageErr = '找不到数据文件';
     showBannerHtml('⚠ 当前数据存储位置（' + esc(state.appInfo.dataDir) + '）里没有找到 data.json，可能所在磁盘或文件夹暂时不可用。<b>为避免覆盖数据，已暂停自动保存。</b> 请把磁盘接好并重新打开软件，或到「系统设置」更换存储位置。 <button class="mini-btn primary" onclick="go(\'settings\')" style="margin-left:6px">去系统设置</button>');
   }
+  // v1.3.0：确保标签库、筛选收藏等默认值就绪（新环境未载入数据时）
+  if(!Array.isArray(state.tagCatalog) || !state.tagCatalog.length) state.tagCatalog = normalizeTagCatalog(null);
+  if(!Array.isArray(state.savedFilters)) state.savedFilters = [];
+  if(!Array.isArray(state.recentCases)) state.recentCases = [];
+  if(!state.reminderStates || typeof state.reminderStates !== 'object') state.reminderStates = {};
+  if(!state.lastSeenVersion){
+    try{ const lsv = localStorage.getItem('cm_last_seen_version'); if(lsv) state.lastSeenVersion = lsv; }catch(e){}
+  }
   bootDone = true;
   render();
+  // 新用户（尚未引导且无数据）不弹升级提示，直接视为已读当前版本
+  if(!state.lastSeenVersion && !state.onboarded && !CASES.length) state.lastSeenVersion = APP_VERSION;
   // v1.0.0：启动数据校验（只提示，不阻止使用）
   if(loaded) runStartupValidation(loaded);
   // v1.0.0：首次启动引导 / 启动期限提醒（仅真实桌面环境自动弹；测试 mock 环境不自动弹，函数可直接调用测试）
@@ -8853,7 +9647,10 @@ async function boot(){
   if(realDesktop && !state.storageBlocked){
     const firstRun = !state.onboarded && !CASES.length;
     if(firstRun) openOnboarding();
-    else maybeShowDeadlinePopup();
+    else if(!maybeShowVersionPrompt()){
+      const dlShown = maybeShowDeadlinePopup();
+      if(!dlShown) setTimeout(function(){ try{ maybeShowCarryoverPrompt(); }catch(e){} }, 320);
+    }
   }
 }
 
@@ -10206,17 +11003,8 @@ function impBuildRecordsCore(st, groups, meta){
         const newV = String(candVals[fk] == null ? '' : candVals[fk]).trim();
         if(!curV && newV) emptyFills.push({ key: fk, label: fl, value: newV, on: true });
       }
-      // 新执行计划 / 待办去重
-      const existingPlanTexts = new Set(PLAN.filter(p => p.caseId === existingCase.id).map(p => String(p.text || '').replace(/\s+/g, ' ').trim()));
-      const parsedPlans = planRaw ? impParsePlanLines(planRaw) : [];
-      const newPlans = [];
-      for(const pl of parsedPlans){
-        const pt = String(pl.text || '').replace(/\s+/g, ' ').trim();
-        if(!pt || existingPlanTexts.has(pt)) continue;
-        existingPlanTexts.add(pt);
-        newPlans.push(Object.assign({}, pl, { on: true }));
-      }
-      if(!newEntries.length && !emptyFills.length && !newPlans.length){ dupes++; continue; }
+      // 已有案件不新增执行计划 / 待办（既定口径：只追加新进展与补齐空白栏位，计划随原案维护）
+      if(!newEntries.length && !emptyFills.length){ dupes++; continue; }
       incCases++; incEntries += newEntries.length; skipEntries += skipped;
       records.push({
         yg: yg, bg: bg, ay: ay, ah: ah,
@@ -10224,7 +11012,7 @@ function impBuildRecordsCore(st, groups, meta){
         la: impNormLaDate(fld('la')), jg: candVals.jg, ls: candVals.ls, lx: candVals.lx, cx: candVals.cx,
         progress: progressRaw, plan: planRaw,
         _incCaseId: existingCase.id, _incLevel: matchInfo.level, _incReason: matchInfo.reason,
-        _newEntries: newEntries, _skipEntries: skipped, _emptyFills: emptyFills, _newPlans: newPlans,
+        _newEntries: newEntries, _skipEntries: skipped, _emptyFills: emptyFills,
         _src: src
       });
       continue;
@@ -10882,17 +11670,6 @@ function doImportTable(){
         touched = true;
       }
     }
-    // 追加新执行计划 / 待办
-    const pSeen = new Set(PLAN.filter(p => p.caseId === c.id).map(p => String(p.text || '').replace(/\s+/g, ' ').trim()));
-    for(const pl of (rec._newPlans || [])){
-      if(pl.on === false) continue;
-      const pt = String(pl.text || '').replace(/\s+/g, ' ').trim();
-      if(!pt || pSeen.has(pt)) continue;
-      pSeen.add(pt);
-      builtPlans.push({ id:newPlanId(), caseId:c.id, text:pt, week:'', due:pl.due || '', done:!!pl.done, doneAt: pl.done ? state.today : null, synced:false, result:'', carry:0, src:'import' });
-      plansAdded++;
-      touched = true;
-    }
     if(touched){
       if(newLines.length) c.jz = ((c.jz || '').trim() ? String(c.jz).replace(/\s+$/, '') + '\n' : '') + newLines.join('\n');
       recalc(c);
@@ -11067,14 +11844,12 @@ function settingsHTML(forceTab){
   } else if(tab === 'recycle'){
     h += recycleHTML();
   } else if(tab === 'logs'){
-    h += '<div class="panel"><div class="panel-head"><h3>操作留痕</h3><span class="hint">最近 ' + Math.min(LOGS.length, 200) + ' / ' + LOGS.length + ' 条</span><div class="ph-right"><button class="mini-btn" type="button" onclick="openLogModal()">弹窗查看</button></div></div>';
+    h += '<div class="panel"><div class="panel-head"><h3>操作留痕</h3><span class="hint">最近 ' + Math.min(LOGS.length, 200) + ' / ' + LOGS.length + ' 条</span><div class="ph-right"><button class="mini-btn" type="button" onclick="undoLast()" title="撤销上一步操作（Ctrl+Z）">撤销上一步</button><button class="mini-btn" type="button" onclick="openLogModal()">弹窗查看</button></div></div>';
     if(!LOGS.length){
       h += '<div class="log-empty">暂无操作记录</div>';
     } else {
       h += '<div class="log-list">';
-      for(const r of LOGS.slice().reverse().slice(0, 200)){
-        h += '<div class="log-row"><span class="log-time">' + esc(fmtLogTime(r.t)) + '</span><span class="log-action">' + esc(r.action || '') + '</span><span class="log-detail">' + esc(r.detail || '') + '</span></div>';
-      }
+      for(const r of LOGS.slice(-200).reverse()) h += logRowHTML(r);
       h += '</div>';
     }
     h += '</div>';
@@ -11083,12 +11858,15 @@ function settingsHTML(forceTab){
   } else if(tab === 'rules'){
     h += deadlineRulesSettingsHTML();
   } else if(tab === 'about'){
-    h += '<div class="panel set-sec"><div class="panel-head"><h3>关于案件管理台</h3><span class="hint">本地单机离线版</span></div><dl class="set-about">';
+    h += '<div class="panel set-sec"><div class="panel-head"><h3>关于案件管理台</h3><span class="hint">本地单机离线版</span><div class="ph-right"><button class="mini-btn primary" type="button" onclick="openChangelogModal()">弹窗全屏查看更新日志</button></div></div><dl class="set-about">';
     h += '<dt>软件版本</dt><dd>v' + esc(APP_VERSION) + '</dd>';
-    h += '<dt>数据格式</dt><dd>version 5（兼容 v1–v4 自动迁移）</dd>';
+    h += '<dt>数据格式</dt><dd>version ' + DATA_VERSION + '（兼容 v1–v' + (DATA_VERSION - 1) + ' 自动迁移）</dd>';
     h += '<dt>数据文件</dt><dd>' + esc(desktop && ai ? (ai.dataDir + '\\data.json') : '浏览器 localStorage') + '</dd>';
     if(desktop && ai) h += '<dt>设置文件</dt><dd>' + esc(ai.configFile) + '</dd>';
     h += '</dl></div>';
+    h += '<div class="panel set-sec" id="aboutChangelogPanel"><div class="panel-head"><h3>历史更新日志' + infoTip('每次发版都会在客户端内置更新记录；最新版本默认展开，点击历史版本可展开查看。') + '</h3><span class="hint">共 ' + appChangelog().length + ' 个版本</span></div>';
+    h += changelogListHTML(false);
+    h += '</div>';
   }
 
   h += '</div></div>';
@@ -11333,18 +12111,19 @@ function onReporterChange(el){
 }
 
 // ===== 备份 / 恢复 / 操作记录 =====
-function openLogModal(){
-  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(780px,100%)"><h3>操作留痕</h3>';
-  h += '<div class="hint" style="margin:0 0 10px;line-height:1.7">记录关键操作（新建/编辑/删除案件、进展修改与作废、计划、通讯录、选项、回收站还原与清除、导入导出等），保存在本机，最近 2000 条。</div>';
-  if(!LOGS.length) h += '<div class="log-empty">还没有操作记录</div>';
+function openLogModal(caseId){
+  const filterId = (caseId != null && isFinite(+caseId)) ? +caseId : null;
+  const fc = filterId != null ? CASES.find(x => x.id === filterId) : null;
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(800px,100%);max-height:86vh;overflow:auto"><h3>' + (fc ? '本案修改历史 · ' + esc(shortCaseName(fc)) : '操作留痕') + '</h3>';
+  h += '<div class="hint" style="margin:0 0 10px;line-height:1.7">' + (fc ? '只显示与本案相关的操作记录（含字段级修改前后对比）。' : '记录关键操作（新建/编辑/删除案件、进展修改与作废、计划、通讯录、期限、提醒处理等），保存在本机，最近 2000 条；带字段对比的记录会展开显示旧值 → 新值。') + '</div>';
+  const src = filterId != null ? LOGS.filter(l => l && l.caseId === filterId) : LOGS;
+  if(!src.length) h += '<div class="log-empty">' + (fc ? '本案暂无修改记录' : '还没有操作记录') + '</div>';
   else {
     h += '<div class="log-list">';
-    LOGS.slice(-300).reverse().forEach(l => {
-      h += '<div class="log-row"><span class="log-time">' + fmtLogTime(l.t) + '</span><span class="log-action">' + esc(l.action) + '</span><span class="log-detail">' + esc(l.detail) + '</span></div>';
-    });
+    src.slice(-300).reverse().forEach(l => { h += logRowHTML(l); });
     h += '</div>';
   }
-  h += '<div class="modal-actions"><button class="btn ghost" onclick="closeModal()">关闭</button></div></div></div>';
+  h += '<div class="modal-actions">' + (fc ? '' : '<button class="btn ghost" type="button" onclick="closeModal();undoLast()">撤销上一步</button>') + '<button class="btn ghost" onclick="closeModal()">关闭</button></div></div></div>';
   mountModal(h);
 }
 function openBackupModal(){
@@ -11397,6 +12176,931 @@ function restoreBackupFromFile(input){
   };
   reader.onerror = function(){ uiAlert('读取备份文件失败', { title:'恢复失败' }); };
   reader.readAsText(file, 'utf-8');
+}
+
+// ================================================================
+// v1.3.0 扩展模块：可靠性修复（A2/A4）+ 体验功能（B1/B2）+ 更新日志（C）
+// ================================================================
+
+// ---------- 撤销栈（B13）：轻量内存栈，保留最近 20 步 ----------
+const UNDO_LIMIT = 20;
+const _undoStack = [];
+function pushUndo(label, fn, opts){
+  if(typeof fn !== 'function') return 0;
+  _undoStack.push({ label: String(label || '操作'), fn: fn, at: Date.now(), silent: !!(opts && opts.silent) });
+  while(_undoStack.length > UNDO_LIMIT) _undoStack.shift();
+  return _undoStack.length;
+}
+function canUndo(){ return _undoStack.length > 0; }
+function undoLast(){
+  const it = _undoStack.pop();
+  if(!it){ toast('没有可撤销的操作', 'info'); return false; }
+  try{
+    const r = it.fn();
+    if(r === false){ toast('该操作已无法撤销（数据可能已变化）', 'warn'); return false; }
+    toast('已撤销：' + it.label);
+    try{ render(); }catch(e){}
+    return true;
+  }catch(e){ console.error('撤销失败：', e); toast('撤销失败：' + ((e && e.message) || e), 'warn'); return false; }
+}
+function clearUndo(){ _undoStack.length = 0; }
+function toastWithUndo(msg, type){
+  if(_undoStack.length){
+    toast(msg, type, { actionLabel: '撤销', duration: 5200, onAction: function(){ undoLast(); } });
+  } else {
+    toast(msg, type);
+  }
+}
+
+// ---------- 案件标签（B3） ----------
+const DEFAULT_TAG_CATALOG = [
+  { name: '重点案件', color: '#b91c1c' },
+  { name: '疑难案件', color: '#b45309' },
+  { name: '领导关注', color: '#6d28d9' },
+  { name: '批量案件', color: '#0f766e' }
+];
+const TAG_COLOR_PRESETS = ['#b91c1c', '#b45309', '#1d4ed8', '#0f766e', '#6d28d9', '#475569'];
+function normalizeTagCatalog(list){
+  const out = [];
+  const seen = {};
+  const push = function(name, color){
+    const n = String(name || '').trim();
+    if(!n || seen[n]) return;
+    seen[n] = true;
+    out.push({ name: n, color: /^#[0-9a-fA-F]{3,8}$/.test(String(color || '')) ? String(color) : '' });
+  };
+  if(Array.isArray(list) && list.length){
+    for(const t of list){ if(t && t.name) push(t.name, t.color); }
+  } else {
+    for(const t of DEFAULT_TAG_CATALOG) push(t.name, t.color);
+  }
+  return out;
+}
+function tagCatalogList(){ return state.tagCatalog || DEFAULT_TAG_CATALOG; }
+function tagColorOf(name){
+  const t = tagCatalogList().find(x => x.name === name);
+  return (t && t.color) || '#475569';
+}
+function hexToRgba(hex, alpha){
+  const h = String(hex || '#475569').replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+}
+function tagChipHTML(name, extraCls, opts){
+  opts = opts || {};
+  const color = tagColorOf(name);
+  let h = '<span class="ctag' + (extraCls ? ' ' + extraCls : '') + '" style="background:' + hexToRgba(color, .12) + ';color:' + color + ';border-color:' + hexToRgba(color, .28) + '" data-tag="' + esc(name) + '">' + esc(name);
+  if(opts.onclick) h += '<button type="button" class="x" title="移除" onclick="event.stopPropagation();' + opts.onclick + '">×</button>';
+  h += '</span>';
+  return h;
+}
+function addTagToCatalog(name, color){
+  const n = String(name || '').trim();
+  if(!n) return false;
+  state.tagCatalog = normalizeTagCatalog(tagCatalogList());
+  if(state.tagCatalog.some(t => t.name === n)) return false;
+  state.tagCatalog.push({ name: n, color: color || TAG_COLOR_PRESETS[state.tagCatalog.length % TAG_COLOR_PRESETS.length] });
+  scheduleSave();
+  return true;
+}
+function removeTagFromCatalog(name){
+  const n = String(name || '').trim();
+  if(!n) return;
+  state.tagCatalog = tagCatalogList().filter(t => t.name !== n);
+  for(const c of CASES){ if(Array.isArray(c.tags)) c.tags = c.tags.filter(x => x !== n); }
+  // 同步清理收藏筛选中的标签条件
+  for(const f of (state.savedFilters || [])){ if(f.fTag === n) f.fTag = 'all'; }
+  if(state.fTag === n) state.fTag = 'all';
+  scheduleSave();
+}
+function allTagsInUse(){
+  const set = {};
+  for(const t of tagCatalogList()) set[t.name] = true;
+  for(const c of CASES) for(const t of (c.tags || [])) set[t] = true;
+  return Object.keys(set);
+}
+function caseTagsHTML(c, editable){
+  const tags = (c && c.tags) || [];
+  if(!tags.length && !editable) return '';
+  let h = '<span class="case-tags">';
+  for(const t of tags){
+    h += tagChipHTML(t, '', editable ? { onclick: 'toggleCaseTag(' + c.id + ',\'' + esc(t).replace(/'/g, '\\\'') + '\')' } : null);
+  }
+  if(editable) h += '<button type="button" class="mini-btn" onclick="event.stopPropagation();openTagPicker(' + c.id + ')">＋ 标签</button>';
+  h += '</span>';
+  return h;
+}
+function toggleCaseTag(caseId, name){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  c.tags = Array.isArray(c.tags) ? c.tags.slice() : [];
+  const prev = c.tags.slice();
+  const had = c.tags.indexOf(name) >= 0;
+  if(had) c.tags = c.tags.filter(t => t !== name); else c.tags.push(name);
+  if(!had) addTagToCatalog(name);
+  logOp((had ? '移除案件标签' : '添加案件标签'), c.title + ' · ' + name, { caseId: c.id, diff: [{ field: 'tags', label: '标签', before: (had ? '含「' + name + '」' : '不含「' + name + '」'), after: (had ? '已移除' : '已添加') }] });
+  pushUndo(had ? '移除标签' : '添加标签', function(){ const cc = CASES.find(x => x.id === caseId); if(!cc) return false; cc.tags = prev; return true; });
+  render();
+  toast(had ? '已移除标签：' + name : '已添加标签：' + name, 'info', _undoStack.length ? { actionLabel: '撤销', duration: 5200, onAction: function(){ undoLast(); } } : null);
+}
+function openTagPicker(caseId){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  const inUse = c.tags || [];
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(560px,100%)">';
+  h += '<h3>案件标签</h3><div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(c.title) + ' · 点击标签切换选中；可新增自定义标签并选色。</div>';
+  h += '<div style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:10px">';
+  for(const t of tagCatalogList()){
+    const on = inUse.indexOf(t.name) >= 0;
+    h += '<span class="ctag pick' + (on ? ' on' : '') + '" style="background:' + hexToRgba(t.color || '#475569', on ? .20 : .08) + ';color:' + (t.color || '#475569') + ';border-color:' + hexToRgba(t.color || '#475569', .30) + '" onclick="toggleCaseTag(' + c.id + ',\'' + esc(t.name).replace(/'/g, '\\\'') + '\');openTagPicker(' + c.id + ')">' + (on ? '✓ ' : '') + esc(t.name) + '</span>';
+  }
+  h += '</div><div class="field"><label>新增自定义标签</label><input id="newTagName" placeholder="如：再审案件 / 风险代理" maxlength="12" autocomplete="off"></div>';
+  h += '<div class="qt-row" style="margin-top:8px"><span class="qt-lbl">标签颜色</span><input type="color" id="newTagColor" value="#1d4ed8" style="width:34px;height:24px;border:1px solid var(--line);border-radius:6px;padding:0;background:var(--card)"></div>';
+  h += '<div class="modal-actions"><button class="btn ghost" type="button" onclick="closeModal()">关闭</button><button class="btn" type="button" onclick="addTagFromPicker(' + c.id + ')">添加标签</button></div></div></div>';
+  mountModal(h);
+  focusModalField('newTagName');
+}
+function addTagFromPicker(caseId){
+  const c = CASES.find(x => x.id === caseId);
+  const inp = document.getElementById('newTagName');
+  const col = document.getElementById('newTagColor');
+  const name = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+  if(!name){ toast('请输入标签名称', 'warn'); return; }
+  if(tagCatalogList().some(t => t.name === name)){ toast('标签已存在', 'info'); return; }
+  addTagToCatalog(name, col ? col.value : '');
+  c.tags = Array.isArray(c.tags) ? c.tags : [];
+  if(c.tags.indexOf(name) < 0) c.tags.push(name);
+  logOp('添加案件标签', c.title + ' · ' + name, { caseId: c.id });
+  scheduleSave();
+  openTagPicker(caseId);
+  toast('已添加标签：' + name);
+}
+
+function editTagsChipsHTML(){
+  const sel = Array.isArray(window.__editTags) ? window.__editTags : [];
+  let h = '';
+  for(const t of tagCatalogList()){
+    const on = sel.indexOf(t.name) >= 0;
+    const c = t.color || '#475569';
+    h += '<span class="ctag pick' + (on ? ' on' : '') + '" style="background:' + hexToRgba(c, on ? .20 : .08) + ';color:' + c + ';border-color:' + hexToRgba(c, .30) + '" data-tag="' + esc(t.name) + '" onclick="editTagToggle(this.getAttribute(\'data-tag\'))">' + (on ? '✓ ' : '') + esc(t.name) + '</span>';
+  }
+  return h || '<span class="hint">暂无标签，可在下方新增</span>';
+}
+function editTagToggle(name){
+  if(!name) return;
+  window.__editTags = Array.isArray(window.__editTags) ? window.__editTags : [];
+  const i = window.__editTags.indexOf(name);
+  if(i >= 0) window.__editTags.splice(i, 1);
+  else { window.__editTags.push(name); addTagToCatalog(name); }
+  const box = document.getElementById('editTagsBox');
+  if(box) box.innerHTML = editTagsChipsHTML();
+}
+function editTagAdd(){
+  const inp = document.getElementById('e_newtag');
+  const name = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+  if(!name) return;
+  if(!tagCatalogList().some(t => t.name === name)) addTagToCatalog(name);
+  window.__editTags = Array.isArray(window.__editTags) ? window.__editTags : [];
+  if(window.__editTags.indexOf(name) < 0) window.__editTags.push(name);
+  if(inp) inp.value = '';
+  const box = document.getElementById('editTagsBox');
+  if(box) box.innerHTML = editTagsChipsHTML();
+}
+
+// ---------- 案件重要程度（B7） ----------
+const PRIORITY_DEFS = {
+  normal: { label: '普通', rank: 0 },
+  important: { label: '重要', rank: 1 },
+  urgent: { label: '紧急', rank: 2 },
+  critical: { label: '特别关注', rank: 3 }
+};
+const PRIORITY_ORDER = ['normal', 'important', 'urgent', 'critical'];
+function priorityRank(p){ return (PRIORITY_DEFS[p] && PRIORITY_DEFS[p].rank) || 0; }
+function priorityLabel(p){ return (PRIORITY_DEFS[p] && PRIORITY_DEFS[p].label) || '普通'; }
+function priorityTagHTML(p, opts){
+  if(!p || p === 'normal') return '';
+  const l = priorityLabel(p);
+  let h = '<span class="prio-tag ' + p + '"';
+  if(opts && opts.onclick) h += ' role="button" tabindex="0" style="cursor:pointer" title="点击切换重要程度" onclick="' + opts.onclick + '"';
+  h += '>' + l + '</span>';
+  return h;
+}
+function setCasePriority(caseId, p, silent){
+  if(PRIORITY_ORDER.indexOf(p) < 0) return false;
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return false;
+  const before = c.priority || 'normal';
+  if(before === p) return false;
+  c.priority = p;
+  logOp('修改重要程度', c.title + '：' + priorityLabel(before) + ' → ' + priorityLabel(p), { caseId: c.id, diff: [{ field: 'priority', label: '重要程度', before: priorityLabel(before), after: priorityLabel(p) }] });
+  pushUndo('修改重要程度', function(){ const cc = CASES.find(x => x.id === caseId); if(!cc) return false; cc.priority = before; return true; });
+  if(!silent){ render(); toastWithUndo('已设为「' + priorityLabel(p) + '」', 'info'); }
+  return true;
+}
+function cyclePriority(caseId){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  const cur = PRIORITY_ORDER.indexOf(c.priority || 'normal');
+  setCasePriority(caseId, PRIORITY_ORDER[(cur + 1) % PRIORITY_ORDER.length]);
+}
+
+// ---------- 案件置顶（B1）与最近访问（B2） ----------
+function togglePin(caseId, silent){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  c.pinned = !c.pinned;
+  logOp(c.pinned ? '置顶案件' : '取消置顶', c.title, { caseId: c.id, diff: [{ field: 'pinned', label: '置顶', before: c.pinned ? '否' : '是', after: c.pinned ? '是' : '否' }] });
+  pushUndo(c.pinned ? '置顶案件' : '取消置顶', function(){ const cc = CASES.find(x => x.id === caseId); if(!cc) return false; cc.pinned = !cc.pinned; return true; });
+  if(!silent){ render(); toastWithUndo(c.pinned ? '已置顶：' + shortCaseName(c) : '已取消置顶', 'info'); }
+}
+function pinBtnHTML(c){
+  return '<button type="button" class="pin-btn' + (c.pinned ? ' on' : '') + '" title="' + (c.pinned ? '取消置顶' : '置顶案件') + '" aria-label="' + (c.pinned ? '取消置顶' : '置顶案件') + '" onclick="event.stopPropagation();togglePin(' + c.id + ')">'
+    + '<svg viewBox="0 0 16 16" fill="' + (c.pinned ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 2.2l4.2 4.2-2.1.5-2.4 2.4.4 2.5-1.3 1.3-2.6-2.6L2 13.9l-1.1-1.1 3.4-3.8L1.7 6.4 3 5.1l2.5.4L7.9 3.1z"/></svg></button>';
+}
+function pushRecentCase(id){
+  if(id == null || !CASES.some(c => c.id === id)) return;
+  state.recentCases = [id].concat((state.recentCases || []).filter(x => x !== id)).slice(0, 10);
+}
+function recentCasesList(){ return (state.recentCases || []).map(id => CASES.find(c => c.id === id)).filter(Boolean); }
+function clearRecentCases(){ state.recentCases = []; scheduleSave(); render(); toast('已清空最近访问', 'info'); }
+function recentCasesMenuHTML(){
+  const list = recentCasesList();
+  let h = '<div class="menu-wrap"><button class="btn ghost slim" type="button" onclick="toggleMenuKey(\'recentOpen\')">最近访问 ▾</button>';
+  if(state.recentOpen){
+    h += '<div class="pop-menu" style="min-width:240px">';
+    if(!list.length) h += '<div class="pm-label">暂无最近访问记录</div>';
+    for(const c of list) h += '<button type="button" onclick="closePopMenus();openCase(' + c.id + ')">' + esc((c.pinned ? '📌 ' : '') + shortCaseName(c)) + '</button>';
+    if(list.length){ h += '<div class="pm-sep"></div><button type="button" onclick="closePopMenus();clearRecentCases()">清空最近访问</button>'; }
+    h += '</div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+// ---------- 常用筛选收藏（B4） ----------
+function normalizeSavedFilters(list){
+  if(!Array.isArray(list)) return [];
+  return list.filter(f => f && typeof f === 'object' && f.name).map((f, i) => ({
+    id: String(f.id || ('sf' + Date.now().toString(36) + i)),
+    name: String(f.name), q: String(f.q || ''), fStatus: String(f.fStatus || 'all'), fClient: String(f.fClient || 'all'),
+    fCause: String(f.fCause || 'all'), fTag: String(f.fTag || 'all'), fPriority: String(f.fPriority || 'all'),
+    quickFilter: String(f.quickFilter || ''), ledgerSort: String(f.ledgerSort || 'default'), ledgerGroup: String(f.ledgerGroup || 'none')
+  })).slice(0, 30);
+}
+function captureFilterSnapshot(){
+  return {
+    q: String(state.q || ''), fStatus: state.fStatus || 'all', fClient: state.fClient || 'all', fCause: state.fCause || 'all',
+    fTag: state.fTag || 'all', fPriority: state.fPriority || 'all', quickFilter: state.quickFilter || '',
+    ledgerSort: state.ledgerSort || 'default', ledgerGroup: state.ledgerGroup || 'none'
+  };
+}
+function hasActiveLedgerFilter(){
+  const s = captureFilterSnapshot();
+  return !!(s.q.trim() || s.fStatus !== 'all' || s.fClient !== 'all' || s.fCause !== 'all' || s.fTag !== 'all' || s.fPriority !== 'all' || s.quickFilter || s.ledgerSort !== 'default' || s.ledgerGroup !== 'none');
+}
+function openSaveFilterModal(){
+  if(!hasActiveLedgerFilter()){ toast('当前没有搜索词或筛选条件可以收藏', 'info'); return; }
+  const s = captureFilterSnapshot();
+  const parts = [];
+  if(s.q.trim()) parts.push('搜索「' + s.q.trim() + '」');
+  if(s.fStatus !== 'all') parts.push('状态：' + s.fStatus);
+  if(s.fClient !== 'all') parts.push('委托方：' + s.fClient);
+  if(s.fCause !== 'all') parts.push('案由：' + s.fCause);
+  if(s.fTag !== 'all') parts.push('标签：' + s.fTag);
+  if(s.fPriority !== 'all') parts.push('重要程度：' + priorityLabel(s.fPriority));
+  if(s.quickFilter) parts.push('快筛：' + (QUICK_FILTERS[s.quickFilter] || s.quickFilter));
+  if(s.ledgerSort !== 'default') parts.push('排序：' + ((LEDGER_SORTS.find(x => x[0] === s.ledgerSort) || [0, s.ledgerSort])[1]));
+  if(s.ledgerGroup !== 'none') parts.push('分组：' + ((LEDGER_GROUPS.find(x => x[0] === s.ledgerGroup) || [0, s.ledgerGroup])[1]));
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(520px,100%)">';
+  h += '<h3>收藏当前筛选</h3><div class="hint" style="margin:0 0 8px;line-height:1.7">将收藏：' + esc(parts.join('；')) + '</div>';
+  h += '<div class="field"><label>收藏名称 *</label><input id="sf_name" maxlength="20" placeholder="如：我的重点在办案件" autocomplete="off"></div>';
+  h += '<div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" type="button" onclick="closeModal()">取消</button><button class="btn" type="button" onclick="saveCurrentFilter()">收藏</button></div></div></div>';
+  mountModal(h);
+  focusModalField('sf_name');
+}
+function saveCurrentFilter(){
+  const inp = document.getElementById('sf_name');
+  const name = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+  const err = document.getElementById('m_err');
+  if(!name){ if(err) err.textContent = '请填写收藏名称'; return; }
+  if((state.savedFilters || []).some(f => f.name === name)){ if(err) err.textContent = '已有同名收藏，请换一个名称'; return; }
+  const f = Object.assign({ id: 'sf' + Date.now().toString(36) + Math.floor(Math.random() * 1000), name: name }, captureFilterSnapshot());
+  state.savedFilters = (state.savedFilters || []).concat([f]).slice(0, 30);
+  logOp('收藏筛选', name + '：' + [f.q ? '搜索「' + f.q + '」' : '', f.fStatus !== 'all' ? '状态 ' + f.fStatus : '', f.fTag !== 'all' ? '标签 ' + f.fTag : '', f.fPriority !== 'all' ? '重要程度 ' + priorityLabel(f.fPriority) : '', f.quickFilter ? '快筛 ' + (QUICK_FILTERS[f.quickFilter] || f.quickFilter) : ''].filter(Boolean).join('；'));
+  scheduleSave();
+  closeModal();
+  render();
+  toastWithUndo('已收藏筛选：' + name, 'ok');
+}
+function applySavedFilter(id){
+  const f = (state.savedFilters || []).find(x => x.id === id);
+  if(!f) return;
+  state.q = f.q || '';
+  state.fStatus = f.fStatus || 'all';
+  state.fClient = f.fClient || 'all';
+  state.fCause = f.fCause || 'all';
+  state.fTag = f.fTag || 'all';
+  state.fPriority = f.fPriority || 'all';
+  state.quickFilter = f.quickFilter || '';
+  state.ledgerSort = f.ledgerSort || 'default';
+  state.ledgerGroup = f.ledgerGroup || 'none';
+  if(state.view !== 'ledger') go('ledger'); else render();
+  toast('已应用收藏筛选：' + f.name, 'info');
+}
+function deleteSavedFilter(id){
+  const f = (state.savedFilters || []).find(x => x.id === id);
+  if(!f) return;
+  const before = (state.savedFilters || []).slice();
+  state.savedFilters = before.filter(x => x.id !== id);
+  logOp('删除收藏筛选', f.name);
+  pushUndo('删除收藏筛选', function(){ state.savedFilters = before; return true; });
+  scheduleSave();
+  render();
+  toastWithUndo('已删除收藏筛选：' + f.name, 'info');
+}
+function savedFiltersBarHTML(){
+  const list = state.savedFilters || [];
+  if(!list.length) return '';
+  let h = '<div class="saved-filter-bar" id="savedFilterBar"><span class="hint">收藏筛选</span>';
+  for(const f of list){
+    h += '<span class="sf-chip"><button type="button" class="sf-apply" onclick="applySavedFilter(\'' + esc(f.id) + '\')" title="应用该收藏筛选">' + esc(f.name) + '</button><button type="button" title="删除收藏" onclick="deleteSavedFilter(\'' + esc(f.id) + '\')">×</button></span>';
+  }
+  h += '</div>';
+  return h;
+}
+
+// ---------- 案件快速复制（B5） ----------
+function caseCopyText(c, mode){
+  if(!c) return '';
+  const judge = [c.jg || '', (findContact('judge', c.jg) || {}).phone || ''].filter(Boolean).join(' ');
+  const lawyer = [c.ls || '', (findContact('lawyer', c.ls) || {}).phone || ''].filter(Boolean).join(' ');
+  if(mode === 'short') return [c.ah || '', c.yg + ' 诉 ' + c.bg, c.ay || ''].filter(Boolean).join('｜');
+  const lines = [];
+  lines.push('案号：' + (c.ah || '未填'));
+  lines.push('当事人：' + (c.yg || '') + ' 诉 ' + (c.bg || ''));
+  lines.push('案由：' + (c.ay || '—'));
+  lines.push('管辖：' + (c.gx || '—'));
+  lines.push('法官：' + (judge || '未填'));
+  lines.push('律师：' + (lawyer || '未填'));
+  if(mode === 'latest'){
+    const es = activeEntries(c).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const last = es.length ? es[es.length - 1] : null;
+    lines.push('最新进展：' + (last ? (fmtDot(last.date) + ' ' + String(last.text || '').replace(/\s+/g, ' ')) : '暂无进展'));
+  }
+  return lines.join('\n');
+}
+function openCopyMenu(caseId){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  const modes = [['std', '标准组合', '案号、原被告、案由、管辖、法官 / 律师及电话'], ['short', '简版', '案号 + 当事人 + 案由'], ['latest', '含最新进展', '标准组合 + 最新一条进展']];
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(600px,100%)">';
+  h += '<h3>复制案件信息</h3><div class="hint" style="margin:0 0 10px;line-height:1.7">' + esc(c.yg + ' 诉 ' + c.bg) + '</div>';
+  modes.forEach(function(m){
+    h += '<div class="backup-opt" style="align-items:flex-start"><div style="min-width:0"><div class="bo-title">' + esc(m[1]) + '</div><div class="hint">' + esc(m[2]) + '</div><pre style="white-space:pre-wrap;font-size:12px;color:var(--ink-2);background:var(--surface-sub);border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;margin:6px 0 0;font-family:var(--sans)">' + esc(caseCopyText(c, m[0])) + '</pre></div><button class="btn ghost slim" type="button" onclick="doCopyCaseInfo(' + c.id + ',\'' + m[0] + '\')">复制</button></div>';
+  });
+  h += '<div class="modal-actions"><button class="btn ghost" type="button" onclick="closeModal()">关闭</button></div></div></div>';
+  mountModal(h);
+}
+function doCopyCaseInfo(caseId, mode){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  const txt = caseCopyText(c, mode);
+  copyText(txt, '已复制案件信息（' + (mode === 'short' ? '简版' : (mode === 'latest' ? '含最新进展' : '标准组合')) + '）').then(function(ok){
+    if(ok) closeModal();
+  });
+}
+
+// ---------- 进展草稿自动保存（B6） ----------
+const QE_DRAFT_KEY = 'cm_quick_entry_draft';
+const _draftTimers = {};
+function draftKeyFor(caseId){ return 'cm_entry_draft_' + caseId; }
+function draftGet(key){
+  try{ const raw = localStorage.getItem(key); if(!raw) return null; const o = JSON.parse(raw); return (o && typeof o === 'object') ? o : null; }catch(e){ return null; }
+}
+function draftSet(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+function draftDel(key){ try{ localStorage.removeItem(key); }catch(e){} }
+function scheduleDraftSave(key, val){
+  clearTimeout(_draftTimers[key]);
+  _draftTimers[key] = setTimeout(function(){
+    _draftTimers[key] = null;
+    if(val && (String(val.text || '').trim() || (val.date && val.date !== todayISO()))) draftSet(key, val);
+    else draftDel(key);
+  }, 500);
+}
+function draftEntryInput(){
+  const c = CASES.find(x => x.id === state.caseId);
+  if(!c) return;
+  const ta = document.getElementById('entryText'), dt = document.getElementById('entryDate');
+  scheduleDraftSave(draftKeyFor(c.id), { text: ta ? ta.value : '', date: dt ? dt.value : todayISO() });
+}
+function readEntryDraft(caseId){ return draftGet(draftKeyFor(caseId)); }
+function clearEntryDraft(caseId, rerender){
+  clearTimeout(_draftTimers[draftKeyFor(caseId)]);
+  draftDel(draftKeyFor(caseId));
+  if(rerender){ render(); }
+}
+function draftQeInput(){
+  const ta = document.getElementById('qe_text');
+  scheduleDraftSave(QE_DRAFT_KEY, { text: ta ? ta.value : '' });
+}
+function readQeDraft(){ return draftGet(QE_DRAFT_KEY); }
+function clearQeDraft(){ clearTimeout(_draftTimers[QE_DRAFT_KEY]); draftDel(QE_DRAFT_KEY); }
+
+// ---------- 快捷日期胶囊（B9） ----------
+function quickDateOptions(){
+  const T = state.today;
+  return [
+    ['今天', T],
+    ['明天', addDaysStr(T, 1)],
+    ['下周一', addDaysStr(mondayOf(T), 7)],
+    ['三天后', addDaysStr(T, 3)],
+    ['一周后', addDaysStr(T, 7)],
+    ['一个月后', DeadlineCore.addMonthsClamped(T, 1)]
+  ];
+}
+function quickDateChipsHTML(inputId){
+  if(!inputId) return '';
+  return '<div class="qt-row" data-qt-for="' + esc(inputId) + '"><span class="qt-lbl">快捷日期</span>' + quickDateOptions().map(function(o){
+    return '<button type="button" class="qt-chip" data-input="' + esc(inputId) + '" data-date="' + esc(o[1]) + '" onclick="setQuickDate(this.dataset.input, this.dataset.date)">' + esc(o[0]) + '</button>';
+  }).join('') + '</div>';
+}
+function setQuickDate(inputId, dateStr){
+  const el = document.getElementById(inputId);
+  if(!el) return false;
+  el.value = dateStr;
+  try{ el.dispatchEvent(new Event('input', { bubbles: true })); }catch(e){}
+  try{ el.dispatchEvent(new Event('change', { bubbles: true })); }catch(e){}
+  return true;
+}
+
+// ---------- 今日工作台：待核查期限与触发事件（A2） ----------
+function collectPendingDeadlineChecks(T){
+  T = T || state.today;
+  const groups = { urgent: [], noDate: [], other: [], triggers: [] };
+  for(const c of CASES){
+    if(c.status === '已结案') continue;
+    for(const dl of (c.deadlines || [])){
+      if(dl.status !== 'pending') continue;
+      const base = {
+        caseId: c.id, caseTitle: c.title, deadlineId: dl.id, name: dl.name, dueDate: dl.dueDate || '',
+        severity: dl.severity || 'normal', holidayDataMissing: !!dl.holidayDataMissing,
+        missingHolidayYear: dl.missingHolidayYear || '', confirmed: !!dl.confirmed, rules: dl.ruleId || ''
+      };
+      if(!dl.dueDate){ groups.noDate.push(base); continue; }
+      if(dl.confirmed) continue;
+      base.days = diffDays(T, dl.dueDate);
+      if(base.days <= 7) groups.urgent.push(base); else groups.other.push(base);
+    }
+  }
+  groups.urgent.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.caseId - b.caseId);
+  groups.noDate.sort((a, b) => a.caseId - b.caseId);
+  groups.other.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.caseId - b.caseId);
+  for(const c of CASES){
+    if(c.status === '已结案') continue;
+    let sugs = [];
+    try{ sugs = suggestTriggers(c) || []; }catch(e){ sugs = []; }
+    for(const sg of sugs){
+      groups.triggers.push({ caseId: c.id, caseTitle: c.title, key: sg.key, label: sg.label, date: sg.date, methodLabel: sg.methodLabel || '', quote: sg.quote || '', preview: sg.preview || [] });
+    }
+  }
+  const total = groups.urgent.length + groups.noDate.length + groups.other.length + groups.triggers.length;
+  return { groups: groups, total: total };
+}
+let _pendingChecksCache = null;
+function pendingChecksSignature(){
+  let s = state.today + '|' + CASES.length;
+  for(const c of CASES){
+    const es = c.entries || [];
+    const last = es.length ? es[es.length - 1] : null;
+    s += '|' + c.id + ':' + es.length + ':' + (c.deadlines ? c.deadlines.length : 0) + ':' + (c.triggers ? c.triggers.length : 0) + ':' + ((c.triggerIgnored || []).length) + ':' + (c.status || '') + ':' + (c.lx || '') + ':' + (c.cx || '') + ':' + (c.ay || '') + ':' + (c.title || '') + ':' + (last ? (last.date + last.text.slice(0, 24) + (last.voided ? 'V' : '')) : '');
+  }
+  return s;
+}
+function pendingChecks(T){
+  const sig = pendingChecksSignature() + '|' + (T || state.today);
+  if(_pendingChecksCache && _pendingChecksCache.sig === sig) return _pendingChecksCache.data;
+  const data = collectPendingDeadlineChecks(T || state.today);
+  _pendingChecksCache = { sig: sig, data: data };
+  return data;
+}
+function pcItemHTML(g, it){
+  const rel = (it.days == null) ? '' : (it.days < 0 ? '已过 ' + (-it.days) + ' 天' : (it.days === 0 ? '今天到期' : '还有 ' + it.days + ' 天'));
+  let sub = esc(it.name || '') + (it.dueDate ? ' · ' + fmtDot(it.dueDate) + (rel ? '（' + rel + '）' : '') : '');
+  if(it.holidayDataMissing) sub += ' <span class="warn-badge">⚠ 缺少 ' + esc(it.missingHolidayYear || '') + ' 年节假日数据，仅按周末顺延，请人工复核</span>';
+  let ops = '';
+  if(g === 'noDate'){
+    ops += '<button class="mini-btn primary" type="button" onclick="openDeadlineDate(' + it.caseId + ',\'' + esc(it.deadlineId) + '\')">填日期</button>';
+  } else {
+    ops += '<button class="mini-btn primary" type="button" onclick="confirmDeadline(' + it.caseId + ',\'' + esc(it.deadlineId) + '\')">确认</button>';
+    ops += '<button class="mini-btn" type="button" onclick="openDeadlineDate(' + it.caseId + ',\'' + esc(it.deadlineId) + '\')">改日期</button>';
+  }
+  ops += '<button class="mini-btn" type="button" onclick="setDeadlineStatus(' + it.caseId + ',\'' + esc(it.deadlineId) + '\',\'waived\')">忽略</button>';
+  ops += '<button class="mini-btn" type="button" onclick="openCase(' + it.caseId + ',\'deadlines\')">查看案件</button>';
+  return '<div class="pc-item" data-pc="' + esc(g) + '"><div class="pc-main"><div class="pc-title">' + esc(it.caseTitle || '') + '</div><div class="pc-sub">' + sub + '</div><div class="pc-ops">' + ops + '</div></div></div>';
+}
+function pendingChecksHTML(T){
+  const pc = pendingChecks(T);
+  if(!pc.total) return '';
+  const g = pc.groups;
+  const urgentN = g.urgent.length;
+  let h = '<div class="panel pc-card" id="pendingChecksCard"><div class="panel-head"><h3>待核查期限与触发事件</h3><span class="pc-head-hint">共 ' + pc.total + ' 项' + (urgentN ? ' · ' + urgentN + ' 项即将到期仍未确认' : '') + '</span><div class="ph-right"><button class="mini-btn primary" type="button" id="pcConfirmAllBtn" onclick="confirmAllPendingWithDate()">一键确认本页有日期的待确认期限</button></div></div>';
+  h += '<div class="pc-groups">';
+  // 1) 即将到期未确认（红色高优置顶）
+  h += '<div class="pc-group urgent"><div class="pc-group-head">即将到期仍未确认<span class="n">' + g.urgent.length + '</span></div>';
+  h += urgentN ? g.urgent.map(it => pcItemHTML('urgent', it)).join('') : '<div class="pc-empty">没有 7 天内到期或已过期的未确认期限</div>';
+  h += '</div>';
+  // 2) 待填写日期
+  h += '<div class="pc-group"><div class="pc-group-head">待填写日期的期限<span class="n">' + g.noDate.length + '</span></div>';
+  h += g.noDate.length ? g.noDate.map(it => pcItemHTML('noDate', it)).join('') : '<div class="pc-empty">没有待填日期的法院指定期限</div>';
+  h += '</div>';
+  // 3) 其他待确认期限
+  h += '<div class="pc-group"><div class="pc-group-head">其他待确认期限<span class="n">' + g.other.length + '</span></div>';
+  h += g.other.length ? g.other.map(it => pcItemHTML('other', it)).join('') : '<div class="pc-empty">没有其他待确认期限</div>';
+  h += '</div>';
+  // 4) 已识别未处理的触发事件
+  h += '<div class="pc-group"><div class="pc-group-head">已识别未处理的触发事件<span class="n">' + g.triggers.length + '</span></div>';
+  if(!g.triggers.length) h += '<div class="pc-empty">没有待处理的触发事件</div>';
+  for(const tg of g.triggers){
+    const pv = (tg.preview || []).map(p => p.name + (p.calcDueDate ? ' ' + fmtDot(p.calcDueDate) : '（待录日期）')).join('、');
+    h += '<div class="pc-item" data-pc="trigger"><div class="pc-main"><div class="pc-title">' + esc(tg.caseTitle) + '</div><div class="pc-sub">' + esc(tg.label) + ' · ' + fmtDot(tg.date) + (tg.methodLabel ? ' · ' + esc(tg.methodLabel) : '') + (pv ? ' → 预计：' + esc(pv) : '') + (tg.quote ? ' · 「' + esc(tg.quote) + '」' : '') + '</div>'
+      + '<div class="pc-ops"><button class="mini-btn primary" type="button" data-cid="' + tg.caseId + '" data-tkey="' + esc(tg.key) + '" onclick="applyTriggerSuggestion(+this.dataset.cid,this.dataset.tkey)">生成期限</button>'
+      + '<button class="mini-btn" type="button" data-cid="' + tg.caseId + '" data-tkey="' + esc(tg.key) + '" onclick="pcIgnoreTrigger(+this.dataset.cid,this.dataset.tkey)">忽略</button>'
+      + '<button class="mini-btn" type="button" onclick="openCase(' + tg.caseId + ',\'deadlines\')">查看案件</button></div></div></div>';
+  }
+  h += '</div></div></div>';
+  return h;
+}
+function pcIgnoreTrigger(caseId, key){ ignoreTriggerSuggestion(+caseId, key); toast('已忽略该触发事件建议', 'info'); }
+function confirmAllPendingWithDate(){
+  const pc = pendingChecks(state.today);
+  const list = pc.groups.urgent.concat(pc.groups.other).filter(it => it.dueDate && !it.confirmed);
+  if(!list.length){ toast('当前没有可一键确认的未确认期限', 'info'); return 0; }
+  let n = 0;
+  const undoSnaps = [];
+  for(const it of list){
+    const c = CASES.find(x => x.id === it.caseId);
+    const dl = c ? findDeadline(c, it.deadlineId) : null;
+    if(!dl || dl.confirmed || !dl.dueDate) continue;
+    undoSnaps.push({ caseId: it.caseId, id: dl.id, confirmed: dl.confirmed, draft: dl.draft });
+    dl.confirmed = true; dl.draft = false; dl.updatedAt = nowISO(); n++;
+  }
+  if(!n){ toast('当前没有可一键确认的未确认期限', 'info'); return 0; }
+  logOp('确认期限', '一键确认本页待确认期限 ' + n + ' 条');
+  pushUndo('一键确认期限', function(){
+    for(const s of undoSnaps){ const c = CASES.find(x => x.id === s.caseId), dl = c ? findDeadline(c, s.id) : null; if(dl){ dl.confirmed = s.confirmed; dl.draft = s.draft; } }
+    return true;
+  });
+  render();
+  toastWithUndo('已确认 ' + n + ' 条有日期的待确认期限', 'ok');
+  return n;
+}
+
+// ---------- 上周遗留与跨周提示（A4） ----------
+function getPrevWeekCarryover(T){
+  T = T || state.today;
+  const curWeek = mondayOf(T);
+  const prevWeek = addDaysStr(curWeek, -7);
+  const items = PLAN.filter(p => p.week === prevWeek);
+  const done = items.filter(p => p.done);
+  const undone = items.filter(p => !p.done).sort((a, b) => (a.caseId || 9999) - (b.caseId || 9999) || String(a.text || '').localeCompare(String(b.text || '')));
+  return { prevWeek: prevWeek, curWeek: curWeek, total: items.length, doneCount: done.length, undone: undone, done: done };
+}
+function carryoverPending(T){
+  const co = getPrevWeekCarryover(T);
+  return { co: co, show: co.undone.length > 0 && state.lastCarryPromptWeek !== co.curWeek };
+}
+function planWeekdayIndex(dueStr){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dueStr || ''))) return 0;
+  const p = dueStr.split('-').map(Number);
+  return (new Date(p[0], p[1] - 1, p[2]).getDay() + 6) % 7; // 周一=0 … 周日=6
+}
+function carryAllToThisWeek(){
+  const co = getPrevWeekCarryover();
+  if(!co.undone.length) return 0;
+  const snaps = co.undone.map(p => ({ id: p.id, week: p.week, due: p.due, carry: p.carry || 0 }));
+  for(const p of co.undone){
+    p.week = co.curWeek;
+    p.due = p.due ? addDaysStr(co.curWeek, planWeekdayIndex(p.due)) : '';
+    p.carry = (p.carry || 0) + 1;
+  }
+  state.lastCarryPromptWeek = co.curWeek;
+  logOp('上周遗留转入本周', co.undone.length + ' 项未完成事项转入 ' + fmtMD(co.curWeek) + ' 本周计划');
+  pushUndo('上周遗留转入本周', function(){
+    for(const s of snaps){ const p = findPlan(s.id); if(p){ p.week = s.week; p.due = s.due; p.carry = s.carry; } }
+    return true;
+  });
+  render();
+  toastWithUndo('已将 ' + co.undone.length + ' 项上周未完成事项转入本周', 'ok');
+  return co.undone.length;
+}
+function dismissCarryoverPrompt(){
+  const co = getPrevWeekCarryover();
+  state.lastCarryPromptWeek = co.curWeek;
+  scheduleSave();
+  render();
+  toast('本周不再提示上周遗留', 'info');
+}
+function viewPrevWeekPlans(){
+  state.planWeek = addDaysStr(mondayOf(state.today), -7);
+  state.planMsg = '';
+  go('plan');
+}
+const CARRYOVER_ACTIONS = [
+  ['this', '转入本周（不指定日期）'],
+  ['this0', '转入本周 · 周一'], ['this1', '转入本周 · 周二'], ['this2', '转入本周 · 周三'], ['this3', '转入本周 · 周四'], ['this4', '转入本周 · 周五'], ['this5', '转入本周 · 周六'], ['this6', '转入本周 · 周日'],
+  ['done', '标为已完成'], ['backlog', '移入暂不排期'], ['delete', '删除']
+];
+function carryoverRowHTML(p, i){
+  const c = p.caseId != null ? CASES.find(x => x.id === p.caseId) : null;
+  const opts = CARRYOVER_ACTIONS.map(a => '<option value="' + a[0] + '"' + (a[0] === 'this' ? ' selected' : '') + '>' + esc(a[1]) + '</option>').join('');
+  return '<div class="carry-row"><div class="cr-txt"><b>' + esc(String(p.text || '').slice(0, 60)) + '</b>' + (c ? ' <span class="tag">' + esc(shortCaseName(c)) + '</span>' : ' <span class="tag free">事务</span>') + (p.due ? ' <span class="hint">原定 ' + fmtMD(p.due) + '</span>' : '') + (p.carry ? ' <span class="hint">已顺延 ' + p.carry + ' 次</span>' : '') + '</div><select id="co_act_' + i + '" class="day-select" style="min-width:190px">' + opts + '</select></div>';
+}
+function openCarryoverModal(){
+  const co = getPrevWeekCarryover();
+  if(!co.undone.length){ toast('上周没有未完成的事项', 'info'); return; }
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(760px,100%);max-height:86vh;overflow:auto">';
+  h += '<h3>逐项安排上周未完成事项</h3>';
+  h += '<div class="hint" style="margin:0 0 10px;line-height:1.7">上周（' + fmtMD(co.prevWeek) + '–' + fmtMD(addDaysStr(co.prevWeek, 6)) + '）共 ' + co.total + ' 项工作，已完成 ' + co.doneCount + ' 项，剩余 ' + co.undone.length + ' 项。逐条选择处理方式后一次提交。</div>';
+  co.undone.forEach((p, i) => { h += carryoverRowHTML(p, i); });
+  h += '<div class="modal-actions"><button class="btn ghost" type="button" onclick="closeModal()">稍后处理</button><button class="btn" type="button" onclick="applyCarryoverModal()">提交安排</button></div></div></div>';
+  mountModal(h);
+}
+function applyCarryoverModal(){
+  const co = getPrevWeekCarryover();
+  const snaps = co.undone.map(p => ({ id: p.id, week: p.week, due: p.due, carry: p.carry || 0, done: p.done, doneAt: p.doneAt, result: p.result, text: p.text }));
+  let moved = 0, doneN = 0, backlogN = 0, delN = 0;
+  for(let i = 0; i < co.undone.length; i++){
+    const p = co.undone[i];
+    const el = document.getElementById('co_act_' + i);
+    const act = el ? el.value : 'this';
+    if(act === 'delete'){ const idx = PLAN.findIndex(x => x.id === p.id); if(idx > -1) PLAN.splice(idx, 1); delN++; continue; }
+    if(act === 'done'){ p.done = true; p.doneAt = p.doneAt || state.today; if(!p.result) p.result = p.text; doneN++; continue; }
+    if(act === 'backlog'){ p.week = ''; p.due = ''; backlogN++; continue; }
+    p.week = co.curWeek;
+    if(/^this[0-6]$/.test(act)){ p.due = addDaysStr(co.curWeek, +act.slice(4)); }
+    else if(p.due){ p.due = addDaysStr(co.curWeek, planWeekdayIndex(p.due)); }
+    else p.due = '';
+    p.carry = (p.carry || 0) + 1;
+    moved++;
+  }
+  state.lastCarryPromptWeek = co.curWeek;
+  const parts = [];
+  if(moved) parts.push('转入本周 ' + moved + ' 项');
+  if(doneN) parts.push('标为已完成 ' + doneN + ' 项');
+  if(backlogN) parts.push('移入暂不排期 ' + backlogN + ' 项');
+  if(delN) parts.push('删除 ' + delN + ' 项');
+  logOp('逐项安排上周遗留', co.undone.length + ' 项：' + (parts.join('，') || '无变化'));
+  pushUndo('逐项安排上周遗留', function(){
+    for(const s of snaps){
+      const p = findPlan(s.id);
+      if(p){ p.week = s.week; p.due = s.due; p.carry = s.carry; p.done = s.done; p.doneAt = s.doneAt; p.result = s.result; }
+      else { PLAN.push(normalizePlan({ id: s.id, caseId: null, text: s.text, week: s.week, due: s.due, done: s.done, doneAt: s.doneAt, result: s.result, carry: s.carry })); }
+    }
+    return true;
+  });
+  closeModal();
+  render();
+  toastWithUndo('已完成上周遗留安排：' + parts.join('，'), 'ok');
+}
+function carryoverBarHTML(){
+  const r = carryoverPending();
+  if(!r.show) return '';
+  const co = r.co;
+  return '<div class="carry-bar" id="carryoverBar"><span>上周共有 ' + co.total + ' 项工作，完成 ' + co.doneCount + ' 项，剩余 <b>' + co.undone.length + '</b> 项尚未处理</span><span class="grow"></span>'
+    + '<button class="btn slim" type="button" onclick="carryAllToThisWeek()">全部转入本周</button>'
+    + '<button class="btn ghost slim" type="button" onclick="openCarryoverModal()">逐项安排</button>'
+    + '<button class="btn ghost slim" type="button" onclick="viewPrevWeekPlans()">查看明细</button>'
+    + '<button class="btn ghost slim" type="button" onclick="dismissCarryoverPrompt()">忽略本周提示</button></div>';
+}
+function maybeShowCarryoverPrompt(){
+  if(typeof window === 'undefined' || !window.desktopAPI || !window.desktopAPI.isDesktop) return false;
+  if(window.__MOCK_INIT) return false;
+  if(!bootDone || state.storageBlocked) return false;
+  if(!state.onboarded) return false;
+  const r = carryoverPending();
+  if(!r.show) return false;
+  openCarryoverModal();
+  return true;
+}
+
+// ---------- 通讯录联系记录（B11） ----------
+function normalizeCallLogs(list){
+  return (Array.isArray(list) ? list : []).filter(x => x && typeof x === 'object').map(x => ({
+    id: x.id || ('cl' + Date.now().toString(36) + Math.floor(Math.random() * 1000)),
+    time: String(x.time || ''), caseId: x.caseId != null && isFinite(+x.caseId) ? +x.caseId : null, summary: String(x.summary || '')
+  }));
+}
+function serializeCallLogs(list){ return normalizeCallLogs(list).map(x => ({ id: x.id, time: x.time, caseId: x.caseId, summary: x.summary })); }
+function fmtCallTime(t){
+  const s = String(t || '');
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if(m) return m[1] + '.' + (+m[2]) + '.' + (+m[3]) + ' ' + m[4] + ':' + m[5];
+  return s;
+}
+function callLogsHTML(role, p){
+  const logs = (p && p.callLogs) || [];
+  let h = '<div class="panel aside-card" id="callLogsPanel"><div class="panel-head"><h3>联系记录</h3><span class="hint">' + logs.length + ' 条</span><div class="ph-right"><button class="mini-btn primary" type="button" onclick="openCallLogModal(\'' + esc(role) + '\',\'' + esc(p.id) + '\')">＋ 记一次联系</button></div></div>';
+  if(!logs.length) h += '<div class="empty" style="padding:12px 6px">还没有联系记录。点“＋ 记一次联系”记录沟通要点，默认带当前时间并可关联 TA 的案件。</div>';
+  else {
+    const sorted = logs.slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
+    for(const lg of sorted){
+      const c = lg.caseId != null ? CASES.find(x => x.id === lg.caseId) : null;
+      h += '<div class="call-row"><div class="call-meta"><span>' + esc(fmtCallTime(lg.time) || '时间未填') + '</span>' + (c ? '<span class="tag" style="cursor:pointer" onclick="closeDrawer();openCase(' + c.id + ')">' + esc(shortCaseName(c)) + '</span>' : '<span class="tag">未关联案件</span>') + '</div><div class="call-sum">' + esc(lg.summary || '（未填写要点）') + '</div></div>';
+    }
+  }
+  h += '</div>';
+  return h;
+}
+function openCallLogModal(role, id, presetCaseId){
+  const p = (CONTACTS[role] || []).find(x => x.id === id);
+  if(!p) return;
+  const rel = relatedCases(role, p.name);
+  const now = new Date();
+  const local = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + 'T' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const caseOpts = '<option value="">不关联案件</option>' + rel.map(c => '<option value="' + c.id + '"' + ((presetCaseId != null && +presetCaseId === c.id) ? ' selected' : '') + '>' + esc(shortCaseName(c)) + '</option>').join('');
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(580px,100%)">';
+  h += '<h3>记一次联系 · ' + esc(p.name) + '</h3><div class="form">';
+  h += '<div class="field"><label>联系时间</label><input type="datetime-local" id="cl_time" value="' + local + '"></div>';
+  h += '<div class="field"><label>关联案件</label><select id="cl_case">' + caseOpts + '</select></div>';
+  h += '<div class="field span2"><label>沟通要点 *</label><textarea id="cl_summary" style="min-height:96px" placeholder="如：电话告知下周三上午开庭，需提前提交证据目录"></textarea></div>';
+  h += '</div><div class="modal-actions"><span class="modal-err" id="m_err"></span><button class="btn ghost" type="button" onclick="closeModal()">取消</button><button class="btn" type="button" data-role="' + esc(role) + '" data-id="' + esc(p.id) + '" onclick="saveCallLog(this.dataset.role, this.dataset.id)">保存记录</button></div></div></div>';
+  mountModal(h);
+  focusModalField('cl_summary');
+}
+function saveCallLog(role, id){
+  const p = (CONTACTS[role] || []).find(x => x.id === id);
+  if(!p) return;
+  const tEl = document.getElementById('cl_time'), cEl = document.getElementById('cl_case'), sEl = document.getElementById('cl_summary');
+  const summary = sEl ? sEl.value.replace(/\s+/g, ' ').trim() : '';
+  const err = document.getElementById('m_err');
+  if(!summary){ if(err) err.textContent = '请填写沟通要点'; return; }
+  const rec = { id: 'cl' + Date.now().toString(36) + Math.floor(Math.random() * 1000), time: (tEl && tEl.value) || '', caseId: (cEl && cEl.value) ? +cEl.value : null, summary: summary };
+  p.callLogs = normalizeCallLogs(p.callLogs);
+  p.callLogs.push(rec);
+  logOp('记联系记录', p.name + '（' + (role === 'judge' ? '法官' : '律师') + '）：' + summary.slice(0, 60));
+  pushUndo('记联系记录', function(){
+    const pp = (CONTACTS[role] || []).find(x => x.id === id); if(!pp) return false;
+    pp.callLogs = (pp.callLogs || []).filter(x => x.id !== rec.id); return true;
+  });
+  closeModal();
+  const dr = document.getElementById('drawerRoot');
+  if(dr && dr.innerHTML) openPersonDrawer(role, id);
+  if(state.view === 'person') render();
+  toast('已记录联系：' + fmtCallTime(rec.time || ''));
+}
+function showCallLogPrompt(role, id){
+  const p = (CONTACTS[role] || []).find(x => x.id === id);
+  if(!p) return;
+  let tip = document.getElementById('callLogTip');
+  if(tip) tip.remove();
+  tip = document.createElement('div');
+  tip.id = 'callLogTip';
+  tip.className = 'call-hint';
+  tip.innerHTML = '<span>已记录本次动作（' + esc(p.name) + '）· 要补记一条联系记录吗？</span><button class="mini-btn primary" type="button" id="callLogTipAdd">记一次联系</button><button class="mini-btn" type="button" id="callLogTipClose">关闭</button>';
+  document.body.appendChild(tip);
+  const close = function(){ try{ tip.remove(); }catch(e){} };
+  tip.querySelector('#callLogTipAdd').onclick = function(){ close(); openCallLogModal(role, id); };
+  tip.querySelector('#callLogTipClose').onclick = close;
+  setTimeout(close, 8000);
+}
+
+// ---------- 修改记录字段级对比（B12） ----------
+const CASE_FIELD_LABEL = {
+  yg: '原告', bg: '被告', ay: '案由', ah: '案号', jg: '承办法官', ls: '承办律师', wf: '委托方', bd: '标的',
+  gx: '管辖', la: '立案时间', bz: '备注', pj: '判决 / 调解结果', lx: '案件类型', cx: '审理程序', js: '结案日',
+  stage: '当前阶段', status: '状态', pinned: '置顶', tags: '标签', priority: '重要程度', memo: '个人便签'
+};
+function caseFieldDisplay(c, f){
+  const v = c ? c[f] : '';
+  if(f === 'tags') return (v || []).join('、');
+  if(f === 'priority') return priorityLabel(v || 'normal');
+  if(f === 'pinned') return v ? '是' : '否';
+  return String(v == null ? '' : v);
+}
+function logDiffHTML(l){
+  if(!l || !Array.isArray(l.diff) || !l.diff.length) return '';
+  let h = '<div class="log-diff">';
+  for(const d of l.diff){
+    h += '<div class="log-diff-row"><span class="ldf">' + esc(d.label || d.field) + '</span><span class="old">' + esc(d.before || '（空）') + '</span><span class="arrow">→</span><span class="new">' + esc(d.after || '（空）') + '</span></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function logRowHTML(l, opts){
+  opts = opts || {};
+  let h = '<div class="log-row"><span class="log-time">' + esc(fmtLogTime(l.t)) + '</span><span class="log-action">' + esc(l.action || '') + '</span><span class="log-detail">' + esc(l.detail || '') + '</span>';
+  if(l.caseId != null) h += '<span class="tag" style="margin-left:6px">#' + esc(String(l.caseId)) + '</span>';
+  if(l.diff && l.diff.length) h += '<span class="log-sub">' + logDiffHTML(l) + '</span>';
+  h += '</div>';
+  return h;
+}
+
+// ---------- 更新日志（C） ----------
+function appChangelog(){
+  try{ if(typeof window !== 'undefined' && Array.isArray(window.APP_CHANGELOG)) return window.APP_CHANGELOG; }catch(e){}
+  return [];
+}
+function changelogLatest(){ const a = appChangelog(); return a[0] || { version: APP_VERSION, date: '', title: '', items: [] }; }
+const CL_KIND_LABEL = { fix: '修复', feat: '新增', improve: '优化' };
+function changelogItemsHTML(items){
+  if(!Array.isArray(items) || !items.length) return '';
+  let h = '<ul class="cl-items">';
+  for(const it of items){
+    const o = (typeof it === 'string') ? { kind: 'improve', text: it } : (it || {});
+    h += '<li><span class="cl-k ' + esc(o.kind || 'improve') + '">' + esc(CL_KIND_LABEL[o.kind] || '优化') + '</span><span>' + esc(o.text || '') + '</span></li>';
+  }
+  h += '</ul>';
+  return h;
+}
+function changelogListHTML(expandAll){
+  const list = appChangelog();
+  if(!list.length) return '<div class="empty">暂无更新日志数据</div>';
+  let h = '<div class="cl-list">';
+  list.forEach(function(v, i){
+    const open = (i === 0) || !!expandAll;
+    h += '<div class="cl-ver' + (i === 0 ? ' latest' : ' old') + (open ? ' open' : '') + '" data-version="' + esc(v.version) + '">';
+    h += '<div class="cl-ver-head" ' + (i === 0 ? 'style="cursor:default"' : 'onclick="var b=this.parentNode.querySelector(\'.cl-ver-body\');var show=b&&b.style.display===\'none\';if(b)b.style.display=show?\'block\':\'none\';this.parentNode.classList.toggle(\'open\',!!show)"') + '>';
+    h += '<b>v' + esc(v.version) + '</b><span class="cl-date">' + esc(v.date || '') + '</span>' + (i === 0 ? '<span class="cl-latest">当前版本</span>' : '<span class="hint" style="margin-left:auto">点击展开 / 收起</span>');
+    h += '</div>';
+    h += '<div class="cl-ver-body"' + (open ? '' : ' style="display:none"') + '>';
+    if(v.title) h += '<div class="cl-ver-title">' + esc(v.title) + '</div>';
+    h += changelogItemsHTML(v.items);
+    h += '</div></div>';
+  });
+  h += '</div>';
+  return h;
+}
+function updateVersionDot(){
+  const dot = document.getElementById('sideVerDot');
+  if(!dot) return;
+  const unread = (!!state.lastSeenVersion || !!state.onboarded) && state.lastSeenVersion !== APP_VERSION;
+  dot.style.display = unread ? 'inline-block' : 'none';
+}
+function markVersionSeen(){
+  state.lastSeenVersion = APP_VERSION;
+  try{ localStorage.setItem('cm_last_seen_version', APP_VERSION); }catch(e){}
+  updateVersionDot();
+  scheduleSave();
+}
+function openChangelogModal(version){
+  markVersionSeen();
+  let h = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(820px,100%);max-height:86vh;overflow:auto" id="changelogModal">';
+  h += '<h3>更新日志 <span class="hint" style="font-weight:400">当前版本 v' + esc(APP_VERSION) + ' · 共 ' + appChangelog().length + ' 个版本</span></h3>';
+  h += changelogListHTML(true);
+  h += '<div class="modal-actions"><button class="btn" type="button" onclick="closeModal()">关闭</button></div></div></div>';
+  mountModal(h);
+  const el = document.getElementById('changelogModal');
+  if(el && version){
+    const t = el.querySelector('.cl-ver[data-version="' + version + '"]');
+    if(t && t.scrollIntoView){ try{ t.scrollIntoView({ block: 'start' }); }catch(e){} }
+  }
+}
+function maybeShowVersionPrompt(){
+  if(typeof window === 'undefined' || !window.desktopAPI || !window.desktopAPI.isDesktop) return false;
+  if(window.__MOCK_INIT) return false;
+  if(!bootDone || state.storageBlocked || !state.onboarded) return false;
+  if(state.lastSeenVersion === APP_VERSION) return false;
+  const latest = changelogLatest();
+  const items = (latest.items || []).slice(0, 6);
+  let h = '<div class="overlay" onclick="if(event.target===this)closeVersionPrompt()"><div class="modal up-toast-card" style="width:min(640px,100%)" role="dialog" aria-modal="true" aria-label="版本更新提示">';
+  h += '<h3>已更新至 v' + esc(APP_VERSION) + '</h3>';
+  h += '<div class="hint" style="margin:0 0 8px;line-height:1.7">' + esc(latest.date || '') + ' · ' + esc(latest.title || '本次更新摘要') + '</div>';
+  h += changelogItemsHTML(items);
+  h += '<div class="modal-actions"><button class="btn ghost" type="button" id="verAllBtn" onclick="closeVersionPrompt(true)">查看全部历史更新</button><button class="btn" type="button" id="verOkBtn" onclick="closeVersionPrompt(false)">知道了</button></div></div></div>';
+  mountModal(h);
+  return true;
+}
+function closeVersionPrompt(openAll){
+  markVersionSeen();
+  closeModal();
+  if(openAll) openChangelogModal();
+}
+
+// ---------- 同步入口：最近访问 / 标签筛选 / 重要程度排序等辅助 ----------
+function openCaseWithRecent(id, tab){
+  pushRecentCase(id);
+  openCase(id, tab);
+}
+function prioritySortCompare(a, b){
+  return priorityRank(b.priority) - priorityRank(a.priority);
+}
+// 个人便签：失焦立即保存，输入防抖 500ms 保存，轻提示“已保存”
+const _memoTimers = {};
+function onMemoInput(caseId){
+  clearTimeout(_memoTimers[caseId]);
+  _memoTimers[caseId] = setTimeout(function(){ _memoTimers[caseId] = null; saveCaseMemo(caseId, null, true); }, 500);
+}
+function saveCaseMemo(caseId, value, silent){
+  const c = CASES.find(x => x.id === caseId);
+  if(!c) return;
+  const el = document.getElementById('caseMemo');
+  const v = value != null ? String(value) : (el ? String(el.value) : '');
+  if(c.memo === v) return;
+  c.memo = v;
+  scheduleSave();
+  const tag = document.getElementById('memoSaved');
+  if(tag){ tag.classList.add('show'); clearTimeout(tag._t); tag._t = setTimeout(function(){ tag.classList.remove('show'); }, 1600); }
 }
 
 // 全局按键：关闭询问 / 刷新（F5、Ctrl+R）/ Esc 关闭弹窗（选项改名输入框内由它自己的 Esc 处理）
@@ -11476,6 +13180,15 @@ if(typeof document !== 'undefined'){
     }
     // 命令面板打开但焦点不在输入框时：Esc 只关命令面板，不关下面的编辑弹窗
     if(state.cmdkOpen && ev.key === 'Escape'){ ev.preventDefault(); closeCmdk(); return; }
+    // v1.3.0：Ctrl+Z 撤销上一步（焦点在输入框 / 下拉框 / 可编辑区域时不拦截，保留文字撤销）
+    if((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && String(ev.key).toLowerCase() === 'z'){
+      const ae = document.activeElement;
+      const tag = ae && ae.tagName ? ae.tagName.toUpperCase() : '';
+      if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ae && ae.isContentEditable)) return;
+      if(state.cmdkOpen) return;
+      if(_undoStack.length){ ev.preventDefault(); undoLast(); }
+      return;
+    }
     if(ev.key === 'F5' || ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'r')){
       ev.preventDefault();
       if(state.cmdkOpen) closeCmdk();
@@ -11520,6 +13233,7 @@ if(typeof document !== 'undefined'){
       need = true;
     }
     if(RECYCLE.length && sweepRecycle() > 0) need = true;
+    try{ checkSnoozedReminders(); }catch(e){}
     if(need) render();
   }, 60000);
   boot();

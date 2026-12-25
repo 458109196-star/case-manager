@@ -37,7 +37,7 @@
     return ty + '-' + pad2(tm + 1) + '-' + pad2(Math.min(d, lastDay));
   }
 
-  // 节假日索引：holidays = { years: { '2026': { holidays:[], workdays:[] } } }
+  // 节假日索引：holidays = { years: { '2026': { holidays:[], workdays:[], labels:{} } } }
   function buildHolidayIndex(holidays){
     const map = {}, years = {}, labels = {};
     const ys = (holidays && holidays.years) || {};
@@ -47,6 +47,14 @@
       for(const d of (o.holidays || [])) map[d] = 'h';
       for(const d of (o.workdays || [])) map[d] = 'w';
       for(const d of Object.keys(o.labels || {})) labels[d] = o.labels[d];
+    }
+    // 节假日名称只标在假期首日：向后/向前补齐到同一段连续假期的每一天，便于顺延原因按“国庆节”等归组
+    for(const d of Object.keys(labels)){
+      const lb = labels[d];
+      let cur = d, guard = 0;
+      while(guard++ < 40 && map[addDays(cur, 1)] === 'h' && !labels[addDays(cur, 1)]){ cur = addDays(cur, 1); labels[cur] = lb; }
+      cur = d; guard = 0;
+      while(guard++ < 40 && map[addDays(cur, -1)] === 'h' && !labels[addDays(cur, -1)]){ cur = addDays(cur, -1); labels[cur] = lb; }
     }
     return { map: map, years: years, labels: labels };
   }
@@ -59,6 +67,10 @@
   }
   function hasHolidayYear(ds, idx){
     return !!(idx && idx.years && idx.years[String(ds).slice(0, 4)]);
+  }
+  function holidayLabelOf(ds, idx){
+    if(!idx || !idx.map || idx.map[ds] !== 'h') return '';
+    return (idx.labels && idx.labels[ds]) || '法定节假日';
   }
   // 从 start 起数 n 个工作日（start 本身是工作日则计为第 1 个）
   function addWorkingDays(start, n, idx){
@@ -79,11 +91,69 @@
     return null;
   }
 
-  // 计算单条期限：返回 { baseDate, calcDueDate, needInput, holidayDataMissing }
+  // 顺延原因归组：连续同类原因合并成一条可读说明
+  function rollFormatGroup(g, dir, idx){
+    if(g.kind === 'weekend') return '周六/周日';
+    // 法定节假日：向前/向后扩展到整个连续假期区间（如 10-01~10-07 国庆节）
+    let start = g.start, end = g.end;
+    if(start > end){ const t = start; start = end; end = t; }
+    const sameLabelHoliday = function(d){
+      return idx && idx.map && idx.map[d] === 'h' && holidayLabelOf(d, idx) === g.label;
+    };
+    let guard = 0;
+    while(guard++ < 60 && sameLabelHoliday(addDays(start, -1))) start = addDays(start, -1);
+    guard = 0;
+    while(guard++ < 60 && sameLabelHoliday(addDays(end, 1))) end = addDays(end, 1);
+    const span = start === end ? start : (start + '~' + end.slice(5));
+    return span + ' ' + g.label + '放假';
+  }
+  // 从 rawDue 起按方向顺延到工作日，同时记录顺延天数与逐段原因
+  function rollWithReasons(rawDue, dir, idx){
+    let cur = rawDue, rollDays = 0, guard = 0;
+    const groups = [];
+    while(isNonWorkday(cur, idx) && guard++ < 400){
+      const h = idx && idx.map ? idx.map[cur] : '';
+      let kind, label;
+      if(h === 'h'){ kind = 'holiday'; label = holidayLabelOf(cur, idx); }
+      else { kind = 'weekend'; label = '周六/周日'; }
+      const last = groups.length ? groups[groups.length - 1] : null;
+      if(last && last.kind === kind && last.label === label && addDays(last.end, dir) === cur){
+        last.end = cur;
+      } else {
+        groups.push({ kind: kind, label: label, start: cur, end: cur });
+      }
+      cur = addDays(cur, dir);
+      rollDays++;
+    }
+    const rollReasons = groups.map(function(g){ return rollFormatGroup(g, dir, idx); });
+    return { dueDate: cur, rollDays: rollDays, rollReasons: rollReasons };
+  }
+  // 计算过程中涉及的年份里，找出缺节假日数据的年份（返回字符串，无缺失返回 ''）
+  function firstMissingYear(fromDs, toDs, idx){
+    if(!isDateStr(fromDs) || !isDateStr(toDs)) return '';
+    let a = fromDs, b = toDs;
+    if(a > b){ const t = a; a = b; b = t; }
+    let y = a.slice(0, 4);
+    const endY = b.slice(0, 4);
+    let guard = 0;
+    while(guard++ < 50 && y <= endY){
+      if(!hasHolidayYear(y + '-01-01', idx)) return y;
+      y = String(+y + 1);
+    }
+    return '';
+  }
+
+  // 计算单条期限：返回 {
+  //   baseDate, calcDueDate, needInput, holidayDataMissing, missingHolidayYear,
+  //   rawDueDate（顺延前原始截止日）, rollDays（顺延天数）, rollReasons（逐段顺延原因）
+  // }
   function computeDeadline(rule, trigger, opts){
     opts = opts || {};
     const idx = opts.index || buildHolidayIndex(opts.holidays || { years: {} });
-    const out = { baseDate: '', calcDueDate: '', needInput: false, holidayDataMissing: false };
+    const out = {
+      baseDate: '', calcDueDate: '', needInput: false, holidayDataMissing: false,
+      missingHolidayYear: '', rawDueDate: '', rollDays: 0, rollReasons: []
+    };
     if(!rule || !trigger || !isDateStr(trigger.date)) return out;
 
     // 1) 送达方式修正（如公告送达 +30 日视为送达），仅 applyServiceMethod=true 的规则生效
@@ -111,19 +181,43 @@
       case 'year': due = rule.countFrom === 'next_day' ? addMonthsClamped(eff, n * 12) : addDays(addMonthsClamped(eff, n * 12), -1); break;
       default: out.needInput = true; return out;
     }
+    out.rawDueDate = due;
 
     // 4) 届满日顺延（民诉法第85条：最后一日是法定休假日的，以休假日后第一日为届满日）
     const roll = rule.roll || 'forward';
-    if(roll === 'forward'){
-      let guard = 0;
-      while(isNonWorkday(due, idx) && guard++ < 400) due = addDays(due, 1);
-    } else if(roll === 'backward'){
-      let guard = 0;
-      while(isNonWorkday(due, idx) && guard++ < 400) due = addDays(due, -1);
+    let finalDue = due, rollDays = 0, rollReasons = [];
+    if(roll === 'forward' || roll === 'backward'){
+      const rr = rollWithReasons(due, roll === 'backward' ? -1 : 1, idx);
+      finalDue = rr.dueDate; rollDays = rr.rollDays; rollReasons = rr.rollReasons;
     }
-    out.calcDueDate = due;
-    out.holidayDataMissing = !hasHolidayYear(due, idx);
+    out.calcDueDate = finalDue;
+    out.rollDays = rollDays;
+    out.rollReasons = rollReasons;
+    out.missingHolidayYear = firstMissingYear(due, finalDue, idx);
+    out.holidayDataMissing = !!out.missingHolidayYear;
     return out;
+  }
+
+  // 简化入口：供「添加关键节点」等自定义期限与规则引擎共用同一套计算与顺延逻辑
+  // p = { start, n, unit, countFrom, roll, serviceMethodId }
+  function computeSimpleDeadline(p, opts){
+    p = p || {};
+    const n = +p.n;
+    const unit = UNITS.indexOf(p.unit) >= 0 ? p.unit : 'day';
+    if(!isDateStr(p.start) || !(n > 0)){
+      return {
+        baseDate: '', calcDueDate: '', needInput: true, holidayDataMissing: false,
+        missingHolidayYear: '', rawDueDate: '', rollDays: 0, rollReasons: []
+      };
+    }
+    const rule = {
+      duration: { n: n, unit: unit },
+      countFrom: p.countFrom === 'same_day' ? 'same_day' : 'next_day',
+      roll: p.roll || 'forward',
+      applyServiceMethod: !!p.serviceMethodId
+    };
+    const trigger = { date: p.start, method: p.serviceMethodId || '' };
+    return computeDeadline(rule, trigger, opts);
   }
 
   // 匹配规则：触发事件一致 + 审核状态不是 deprecated + 启用范围 + 审理程序段
@@ -194,6 +288,7 @@
     hasHolidayYear: hasHolidayYear,
     addWorkingDays: addWorkingDays,
     computeDeadline: computeDeadline,
+    computeSimpleDeadline: computeSimpleDeadline,
     matchRules: matchRules,
     durationText: durationText,
     validateRules: validateRules
